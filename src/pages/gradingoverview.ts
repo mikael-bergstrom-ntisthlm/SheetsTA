@@ -6,13 +6,6 @@ import { LibStudents } from "../libs/students.js";
 import { PageResponse } from "./response.js";
 import { PageRubrics } from "./rubrics.js";
 
-// TODO: Implement adding a filtered assignment/submissions column
-// TODO: Implement adding roster
-//          warning if there are already ppl (Add only new / cancel / add all regardless?)
-//          offer to auto-add on setup, if there are no ppl
-// TODO: Implement automatic adding of a filter (when roster is updated/added)
-
-
 export namespace PageGradingOverview {
 
   const _GradingOverviewSheetName = "OVERVIEW";
@@ -100,6 +93,7 @@ export namespace PageGradingOverview {
       // Bottom-left area
       SetupRosterArea(gradingOverviewSheet);
 
+      AddRoster(config, gradingOverviewSheet)
     }
 
     function SetupRosterArea(gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
@@ -310,12 +304,6 @@ export namespace PageGradingOverview {
     }
   }
 
-  export function AddRoster(config: LibConfig.Config, gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
-    const rosterValues = LibGClassroom.GetRoster(config);
-    rosterValues.shift(); // Remove headers
-    LibGSheets.InsertValuesAt(rosterValues, gradingOverviewSheet.getRange(_RowDataStart, 1));
-  }
-
   export function UpdateActiveCriteriaToTemplate() {
     // TODO: Implement
   }
@@ -506,10 +494,67 @@ export namespace PageGradingOverview {
 
   //#endregion
 
+
+  /* -----------------------------------------------------------------------------
+    ROSTER
+  ------------------------------------------------------------------------------*/
+  //#region Roster
+
+  export function AddRoster(config: LibConfig.Config, gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
+    const localRosterRange = GetStudentsRange(gradingOverviewSheet);
+    
+    if (AreThereStudents(localRosterRange)) {
+      let answer = Browser.msgBox("There are already values in the table. Overwrite?", Browser.Buttons.YES_NO);
+      if (answer == "no") return;
+
+      localRosterRange.clear();
+    }
+
+    const rosterValues = LibGClassroom.GetRoster(config);
+    rosterValues.shift(); // Remove headers
+    LibGSheets.InsertValuesAt(rosterValues, gradingOverviewSheet.getRange(_RowDataStart, 1));
+  }
+
+  export function AreThereStudents(localRosterRange: GoogleAppsScript.Spreadsheet.Range): boolean {
+    const localRosterValues = localRosterRange.getValues();
+
+    // Are there any rows where any of the cells have contents?
+    let areStudents = localRosterValues.some(row => {
+      return row.some(cell => cell != "")
+    });
+
+    return areStudents;
+  }
+
+  //#endregion
+
+
   /* -----------------------------------------------------------------------------
     HELPER FUNCTIONS
   ------------------------------------------------------------------------------*/
   //#region helper functions
+
+  function GetStudentsRange(gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
+    const colNums = [
+      _ColClassroomID, _ColCourseID,
+      studentColumnSetup.colEmail, studentColumnSetup.colName,
+      studentColumnSetup.colSurname, studentColumnSetup.colUserId
+    ]
+
+    const firstColumnWithStudentData: number = Math.min(...colNums);
+    const lastColumnWithStudentData: number = Math.max(...colNums);
+
+    const studentDataWidth = 1 + lastColumnWithStudentData - firstColumnWithStudentData;
+    const studentAreaHeight = gradingOverviewSheet.getMaxRows()
+
+    const localRosterRange = gradingOverviewSheet.getRange(
+      _RowDataStart, firstColumnWithStudentData,
+      studentAreaHeight, // numrows
+      studentDataWidth // numcols
+    )
+
+    return localRosterRange;
+  }
 
   function GetGradingDataRow(
     offset: number,

@@ -17,7 +17,6 @@ import { PageStudentDetails } from "./pages/studentdetails.js";
 
 function Setup() {
   let ui = SpreadsheetApp.getUi();
-
   const prefix: string = "SheetsTA2.";
 
   // TODO: Restructure menus
@@ -401,17 +400,6 @@ function SanitizeGithubURLs() {
 }
 
 //#endregion
-
-// -----------------------------------------------------------------------------
-// TODO: Unify Setup naming & structure for all pages (Setup sub-namespace etc)
-// TODO: Setup grading overview page based on roster, rubrics & additional config(?)
-//         Extra columns
-// TODO: See single user's results (incl. rubric matrix)
-// TODO: Generate / Update individual student response sheets
-// TODO: Centralize logging, toasts & alerts
-// TODO: Variation: gyarte-stuff?
-// TODO: Internationalization, at least sv/en via Session.getActiveUserLocale?
-
 
 // REFERENCES
 //  https://github.com/tomoyanakano/clasp-typescript-template
