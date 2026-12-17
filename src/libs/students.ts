@@ -103,5 +103,5 @@ export namespace LibStudents {
     comment: string
   }
 
-  //#endregion
+  // #endregion
 }

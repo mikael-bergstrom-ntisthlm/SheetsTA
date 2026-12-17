@@ -1,9 +1,10 @@
 import { LibConfig } from "./config.js";
 import { LibGithub } from "./github.js";
+import { LibUtils } from "./utils.js";
 
 export namespace LibGClassroom {
 
-  export const rosterHeaders:string[] = ["Classroom", "CourseID", "Name", "Surname", "Email", "UserID"];
+  export const rosterHeaders: string[] = ["Classroom", "CourseID", "Name", "Surname", "Email", "UserID"];
 
   // TODO: refactor so instead it gives an array of classroom objects
   /**
@@ -107,15 +108,15 @@ export namespace LibGClassroom {
     return rosterValues;
   }
 
-  // TODO: Refactor to return an array of assignment objects instead
   /**
    * Creates a list of assignments by combining assignment lists from 1+ Google Classrooms
    * @param {Config} config - The config object to use; will contain info on what classrooms to get assignments from
    * @returns {string[][]} A two-dimensional array; an array of rows containing assignment data.
    *   First row is headers. Each row (inner array) will contain) columns: Title, CourseID, CourseworkID
    */
-  export function GetAssignments(config: LibConfig.Config): string[][] {
-    let values: string[][] = [["Title", "CourseID", "CourseworkID"]];
+  export function GetAssignments(config: LibConfig.Config): Assignment[] {
+    let values: Assignment[] = [];
+    // let values: string[][] = [["Title", "CourseID", "CourseworkID"]];
 
     config.pairs.forEach(pair => {
 
@@ -129,11 +130,11 @@ export namespace LibGClassroom {
       // -- PROCESS ASSIGNMENTS
       assignments.courseWork.forEach(assignment => {
         values.push(
-          [
-            assignment.title ?? "",
-            pair.courseID,
-            assignment.id ?? "",
-          ]
+          {
+            title: assignment.title ?? "",
+            courseID: pair.courseID,
+            courseworkID: assignment.id ?? ""
+          }
         )
       });
     });
@@ -141,8 +142,6 @@ export namespace LibGClassroom {
     return values;
   }
 
-
-  // TODO: Refactor to return an array of submission objects instead
   /**
    * Creates a list of student submission attachments by combining such attachments from 1+ Google Classroom assignments
    * @param {Config} config - The config object to use; will contain info on what classrooms & assignments to get submissions from
@@ -150,8 +149,10 @@ export namespace LibGClassroom {
    *   First row is headers. Each row (inner array) will contain) columns: UserID, CourseID, CourseworkID (assignment ID), 
    *   State (turned in, created etc), MIME, Submission URL.
    */
-  export function GetStudentSubmissions(config: LibConfig.Config): string[][] {
-    let submissionValues: string[][] = [["UserID", "CourseID", "CourseworkID", "State", "Type", "MIME", "Submission URL"]];
+  export function GetStudentSubmissions(config: LibConfig.Config): Submission[] {
+    // let submissionValues: string[][] = [["UserID", "CourseID", "CourseworkID", "State", "Type", "MIME", "Submission URL"]];
+
+    const submissions: Submission[] = [];
 
     config.pairs.forEach(pair => {
 
@@ -159,17 +160,17 @@ export namespace LibGClassroom {
 
       do {
         // -- GET SUBMISSIONS
-        const submissions = Classroom?.Courses?.CourseWork?.StudentSubmissions?.list(pair.courseID, pair.courseworkID,
+        const gSubmissions = Classroom?.Courses?.CourseWork?.StudentSubmissions?.list(pair.courseID, pair.courseworkID,
           { pageToken: nextPageToken }
         );
 
-        if (submissions?.studentSubmissions == undefined) {
+        if (gSubmissions?.studentSubmissions == undefined) {
           SpreadsheetApp.getUi().alert("No submissions found");
           return;
         }
 
         // -- PROCESS SUBMISSIONS
-        submissions.studentSubmissions.forEach(submission => {
+        gSubmissions.studentSubmissions.forEach(submission => {
           if (submission.assignmentSubmission?.attachments == undefined) return;
 
           // -- PROCESS ATTACHMENTS
@@ -180,25 +181,35 @@ export namespace LibGClassroom {
             let attachmentType = GetAttachmentType(attachment)
             let attachmentMimeType = GetFileMimeType(attachment);
 
-            submissionValues.push([
-              submission.userId ?? "",
-              pair.courseID,
-              pair.courseworkID,
-              submission.state ?? "",
-              attachmentType,
-              attachmentMimeType,
-              LibGithub.UrlSanitize(attachmentUrl)
-            ])
+            submissions.push({
+              userID: submission.userId ?? "",
+              courseID: pair.courseID,
+              courseworkID: pair.courseID,
+              state: submission.state ?? "",
+              type: attachmentType,
+              mime: attachmentMimeType,
+              url: LibGithub.UrlSanitize(attachmentUrl)
+            });
+
+            // submissionValues.push([
+            //   submission.userId ?? "",
+            //   pair.courseID,
+            //   pair.courseworkID,
+            //   submission.state ?? "",
+            //   attachmentType,
+            //   attachmentMimeType,
+            //   LibGithub.UrlSanitize(attachmentUrl)
+            // ])
           });
         });
 
-        nextPageToken = submissions.nextPageToken ?? "";
+        nextPageToken = gSubmissions.nextPageToken ?? "";
 
       } while (nextPageToken != "");
 
     })
 
-    return submissionValues;
+    return submissions;
   }
 
   /**
@@ -230,4 +241,43 @@ export namespace LibGClassroom {
 
     return file.mimeType
   }
+
+  /* -----------------------------------------------------------------------------
+    INTERFACES
+  ------------------------------------------------------------------------------*/
+  //#region Interfaces
+  export interface Submission {
+    userID: string,
+    courseID: string,
+    courseworkID: string,
+    state: string,
+    type: string,
+    mime: string,
+    url: string
+  }
+
+  export interface SubmissionColumnSetup {
+    userID: LibUtils.ColumnMetadata,
+    courseID: LibUtils.ColumnMetadata,
+    courseworkID: LibUtils.ColumnMetadata,
+    state: LibUtils.ColumnMetadata,
+    type: LibUtils.ColumnMetadata,
+    mime: LibUtils.ColumnMetadata,
+    url: LibUtils.ColumnMetadata,
+  }
+
+  export interface Assignment {
+    title: string,
+    courseID: string,
+    courseworkID: string
+  }
+
+  export interface AssignmentColumnSetup {
+    title: LibUtils.ColumnMetadata
+    courseID: LibUtils.ColumnMetadata
+    courseworkID: LibUtils.ColumnMetadata
+  }
+
+  //#endregion
+
 }

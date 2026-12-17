@@ -139,8 +139,20 @@ function GetAssignments() {
 
   let assignmentsSheetOrigo = range.offset(range.getHeight(), 0, 1, 1);
 
-  const values = LibGClassroom.GetAssignments(config);
-  LibGSheets.InsertValuesAt(values, assignmentsSheetOrigo);
+  const assignments = LibGClassroom.GetAssignments(config);
+
+  let map: LibGClassroom.AssignmentColumnSetup = {
+    title: {title: "Title", num: 1},
+    courseID: {title: "Course ID", num: 2},
+    courseworkID: {title: "Coursework ID", num: 3}
+  }
+
+  // Map values to a 2d-array, using a predefined column map
+  const values = LibUtils.MapColumns<LibGClassroom.Assignment, LibGClassroom.AssignmentColumnSetup>(assignments, map);
+
+  LibGSheets.InsertValuesAt(
+    values,
+    assignmentsSheetOrigo);
 }
 
 function GetStudentSubmissions() {
@@ -157,8 +169,20 @@ function GetStudentSubmissions() {
   }
 
   let submissionsSheetOrigo = range.offset(range.getHeight(), 0, 1, 1);
+  const submissions = LibGClassroom.GetStudentSubmissions(config);
 
-  const values = LibGClassroom.GetStudentSubmissions(config);
+  let map: LibGClassroom.SubmissionColumnSetup = {
+    userID: {title: "User ID", num: 1},
+    courseID: {title: "Course ID", num: 2},
+    courseworkID: {title: "Coursework ID", num: 3},
+    state: {title: "State", num: 4},
+    type: {title: "Type", num: 5},
+    mime: {title: "MIME", num: 6},
+    url: {title: "URL", num: 7},
+  }
+
+  const values = LibUtils.MapColumns<LibGClassroom.Submission, LibGClassroom.SubmissionColumnSetup>(submissions, map);
+
   LibGSheets.InsertValuesAt(values, submissionsSheetOrigo);
 }
 

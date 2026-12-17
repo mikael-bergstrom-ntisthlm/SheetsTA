@@ -311,6 +311,22 @@ export namespace PageGradingOverview {
   //#endregion
 
   /* ---------------------------------------------------------------------------
+    COLUMN MANIPULATION
+  ----------------------------------------------------------------------------*/
+
+  export function AddSubmissionCategoryColumns(
+    gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet,
+    config: LibConfig.Config,
+    typeFilter: string,
+    mimeFilter: string,
+    urlFilter: string) {
+
+    // Get the sheet(s) of the submissions
+    // Get the column nnumbers for the type, mime and url data of the submissions page
+
+  }
+
+  /* ---------------------------------------------------------------------------
     TRANSFERRING DATA
   ----------------------------------------------------------------------------*/
   //#region Transferring
@@ -502,7 +518,7 @@ export namespace PageGradingOverview {
 
   export function AddRoster(config: LibConfig.Config, gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
     const localRosterRange = GetStudentsRange(gradingOverviewSheet);
-    
+
     if (AreThereStudents(localRosterRange)) {
       let answer = Browser.msgBox("There are already values in the table. Overwrite?", Browser.Buttons.YES_NO);
       if (answer == "no") return;

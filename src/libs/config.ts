@@ -6,6 +6,7 @@ export namespace LibConfig {
    * @returns {Config|undefined} A config object containing Course ID / Assignment ID pairs & other config data
    */
   export function GetFromRange(configRange: GoogleAppsScript.Spreadsheet.Range): Config | undefined {
+    // TODO: Simplify; Assume or assert the right size etc. We never run this on its own.
 
     // -- GET VALUES
     let configValues = configRange.getValues();
@@ -24,7 +25,7 @@ export namespace LibConfig {
         config.pairs.push({
           courseID: String(row[0]),
           courseworkID: row.length > 1 ? String(row[1]) : "",
-          targetSheetName: row.length > 2 ? String(row[2]) : "_"
+          targetSheetName: row.length > 2 ? String(row[2]) : ""
         });
       }
     });
