@@ -21,6 +21,7 @@ export namespace PageResponse {
     ColGrade: 5, // TODO: Make this *optional*; maybe always show it but hide if unwanted
     ColCheckmark: 6,
     ColActive: 7,
+    ColHeaderTitle: 2,
     ColHeaderData: 3,
     RowHeaderHeight: 4,
     RowHeaderName: 1,

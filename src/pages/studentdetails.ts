@@ -40,7 +40,7 @@ export namespace PageStudentDetails {
     // Setup student name cells
     if (setup.RowHeaderName > 0) {
 
-      headerValues[setup.RowHeaderName - 1][setup.ColRubric - 1] = "Student name:";
+      headerValues[setup.RowHeaderName - 1][setup.ColHeaderTitle - 1] = "Student name:";
       targetSheet.getRange(
         setup.RowHeaderName, setup.ColHeaderData,
         1, 4).merge();
@@ -54,7 +54,7 @@ export namespace PageStudentDetails {
 
     // Setup comment row in header (if any)
     if (setup.RowHeaderComment > 0) {
-      headerValues[setup.RowHeaderComment - 1][setup.ColRubric - 1] = "Comment:";
+      headerValues[setup.RowHeaderComment - 1][setup.ColHeaderTitle - 1] = "Comment:";
       targetSheet.getRange(
         setup.RowHeaderComment, setup.ColHeaderData,
         1, 4).merge();
@@ -431,6 +431,7 @@ export namespace PageStudentDetails {
     ColGrade: number;
     ColActive: number;
     ColHeaderData: number;
+    ColHeaderTitle: number;
     RowHeaderHeight: number;
     RowHeaderName: number;
     RowHeaderComment: number;

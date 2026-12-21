@@ -16,6 +16,7 @@ export namespace PageStudentGrading {
     ColCheckmark: 5,
     ColGrade: 6,
     ColActive: 7,
+    ColHeaderTitle: 2,
     ColHeaderData: 3,
     RowHeaderHeight: 3,
     RowHeaderName: 1,
@@ -153,7 +154,7 @@ export namespace PageStudentGrading {
    * @param {GoogleAppsScript.Spreadsheet.Sheet} studentGradingSheet - The student grading sheet
    */
   function ClearSelectedUserId(studentGradingSheet: GoogleAppsScript.Spreadsheet.Sheet) {
-    studentGradingSheet.getRange(1, 2).setValue("");
+    studentGradingSheet.getRange(setup.RowHeaderName, setup.ColHeaderData).setValue("");
   }
 
   //#endregion
