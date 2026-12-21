@@ -2,7 +2,6 @@ import { LibRubrics } from "../libs/rubrics.js";
 import { LibGSheets } from "../libs/sheets.js";
 import { LibStudents } from "../libs/students.js";
 import { LibUtils } from "../libs/utils.js";
-import { PageRubrics } from "./rubrics.js";
 
 /**
  * *Student details* is a catchall for pages that present an individual student's
@@ -98,7 +97,7 @@ export namespace PageStudentDetails {
     const width = PageStudentDetails.GetHighestColumnNumber(setup);
 
     const startColumn = Math.min(...LibUtils.GetArrayOfFilteredObjectPropertyValues(setup, "Col"));
-    
+
     const dataRange = targetSheet.getRange(
       rubricStartRow, startColumn,
       targetSheet.getMaxRows() - setup.RowHeaderHeight,
@@ -115,17 +114,17 @@ export namespace PageStudentDetails {
       dataValues[row][setup.ColRubric - startColumn] = rubric.name;
 
       // Insert rows from criteria
-      rubric.criteria.forEach(criteria => {
+      rubric.criteria.forEach(criterion => {
         if (setup.ColCriteria > 0)
-          dataValues[row][setup.ColCriteria - startColumn] = criteria.name;
+          dataValues[row][setup.ColCriteria - startColumn] = criterion.name;
         if (setup.ColTag > 0)
-          dataValues[row][setup.ColTag - startColumn] = criteria.tag;
+          dataValues[row][setup.ColTag - startColumn] = criterion.tag;
         if (setup.ColCheckmark > 0)
           dataValues[row][setup.ColCheckmark - startColumn] = "✘";
         if (setup.ColGrade > 0)
-          dataValues[row][setup.ColGrade - startColumn] = criteria.grade;
+          dataValues[row][setup.ColGrade - startColumn] = criterion.grade;
         if (setup.ColActive > 0)
-          dataValues[row][setup.ColActive - startColumn] = criteria.active;
+          dataValues[row][setup.ColActive - startColumn] = criterion.active;
         row++;
       });
 
@@ -134,7 +133,8 @@ export namespace PageStudentDetails {
 
         dataValues[row][setup.ColCriteria - startColumn] = "Grade";
         dataValues[row][setup.ColTag - startColumn] = rubric.gradeTag;
-        dataValues[row][setup.ColActive - startColumn] = true;
+        // grading row only active if there are any (some) active criteria
+        dataValues[row][setup.ColActive - startColumn] = rubric.criteria.some(criterion => criterion.active);
         row += 2;
 
       } else {
@@ -204,7 +204,7 @@ export namespace PageStudentDetails {
 
     studentGradingSheet.getRange(rubricBlockStartRow, setup.ColGrade, criteria.length, 1)
       .setHorizontalAlignment("center");
-    
+
     // Grade sub-block
     if (setup.GradeForEachRubric) {
 
@@ -242,7 +242,7 @@ export namespace PageStudentDetails {
     // Create filter range
     let filterRange = dataRange.offset(-1, 0, totalHeight, totalWidth);
     let filter = filterRange.createFilter();
-    
+
     // Hide inactive criteria, maybe
     if (setup.ColActive > 0) {
       const criteria = SpreadsheetApp.newFilterCriteria().setHiddenValues(["FALSE"]);
