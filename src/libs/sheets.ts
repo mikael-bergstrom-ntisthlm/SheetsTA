@@ -113,16 +113,18 @@ export namespace LibGSheets {
    * Insert some values into a Sheet, beginning at a specific origo
    * @param {string[][]} values - The values to insert
    * @param {GoogleAppsScript.Spreadsheet.Range} origo - The origo to begin inserting at
+   * @returns {GoogleAppsScript.Spreadsheet.Range} - the affected range
    */
   export function InsertValuesAt(
     values: string[][],
-    origo: GoogleAppsScript.Spreadsheet.Range) {
+    origo: GoogleAppsScript.Spreadsheet.Range): GoogleAppsScript.Spreadsheet.Range {
 
     let maxWidth = values[0].length;
     values.forEach(row => { maxWidth = Math.max(maxWidth, row.length) });
 
     let targetRange = origo?.offset(0, 0, values.length, maxWidth);
     targetRange?.setValues(values);
+    return targetRange;
   }
 
 

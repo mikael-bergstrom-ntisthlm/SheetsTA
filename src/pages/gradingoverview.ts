@@ -528,7 +528,15 @@ export namespace PageGradingOverview {
 
     const rosterValues = LibGClassroom.GetRoster(config);
     rosterValues.shift(); // Remove headers
-    LibGSheets.InsertValuesAt(rosterValues, gradingOverviewSheet.getRange(_RowDataStart, 1));
+    let range = LibGSheets.InsertValuesAt(rosterValues, gradingOverviewSheet.getRange(_RowDataStart, 1));
+
+    // Reset filter
+    gradingOverviewSheet.getFilter()?.remove();
+
+    range.offset(-1, 0,
+      rosterValues.length + 1,
+      gradingOverviewSheet.getLastColumn()
+    ).createFilter();
   }
 
   export function AreThereStudents(localRosterRange: GoogleAppsScript.Spreadsheet.Range): boolean {
