@@ -111,12 +111,10 @@ export namespace LibGClassroom {
   /**
    * Creates a list of assignments by combining assignment lists from 1+ Google Classrooms
    * @param {Config} config - The config object to use; will contain info on what classrooms to get assignments from
-   * @returns {string[][]} A two-dimensional array; an array of rows containing assignment data.
-   *   First row is headers. Each row (inner array) will contain) columns: Title, CourseID, CourseworkID
+   * @returns {Assignment[][]} An array of Assignment objects
    */
   export function GetAssignments(config: LibConfig.Config): Assignment[] {
     let values: Assignment[] = [];
-    // let values: string[][] = [["Title", "CourseID", "CourseworkID"]];
 
     config.pairs.forEach(pair => {
 
@@ -145,12 +143,9 @@ export namespace LibGClassroom {
   /**
    * Creates a list of student submission attachments by combining such attachments from 1+ Google Classroom assignments
    * @param {Config} config - The config object to use; will contain info on what classrooms & assignments to get submissions from
-   * @returns {string[][]} A two-dimensional array; an array of rows containing submission attachment data. 
-   *   First row is headers. Each row (inner array) will contain) columns: UserID, CourseID, CourseworkID (assignment ID), 
-   *   State (turned in, created etc), MIME, Submission URL.
+   * @returns {Submission[]} An array Submission objects
    */
   export function GetStudentSubmissions(config: LibConfig.Config): Submission[] {
-    // let submissionValues: string[][] = [["UserID", "CourseID", "CourseworkID", "State", "Type", "MIME", "Submission URL"]];
 
     const submissions: Submission[] = [];
 
@@ -191,15 +186,6 @@ export namespace LibGClassroom {
               url: LibGithub.UrlSanitize(attachmentUrl)
             });
 
-            // submissionValues.push([
-            //   submission.userId ?? "",
-            //   pair.courseID,
-            //   pair.courseworkID,
-            //   submission.state ?? "",
-            //   attachmentType,
-            //   attachmentMimeType,
-            //   LibGithub.UrlSanitize(attachmentUrl)
-            // ])
           });
         });
 

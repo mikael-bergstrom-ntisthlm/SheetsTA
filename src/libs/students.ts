@@ -8,7 +8,7 @@ export namespace LibStudents {
    * The student needs to already have rubrics! And the row-data needs to be full-width
    * @param student {LibStudents.StudentData}
    * @param tagColNumbers {Map<string, number>}
-   * @param studentDataValues {any[][]}
+   * @param studentDataValues {string[]}
     */
   export function InsertRowDataIntoStudent(
     student: LibStudents.StudentData,
