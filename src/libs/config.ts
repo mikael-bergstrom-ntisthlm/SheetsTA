@@ -1,5 +1,7 @@
 export namespace LibConfig {
 
+  const _SubmissionsSheetDefaultName = "_SUBMISSIONS";
+
   /**
    * Creates a Config object based on data from a Range
    * @param configRange {GoogleAppsScript.Spreadsheet.Range} The Range to get data from
@@ -25,7 +27,10 @@ export namespace LibConfig {
         config.pairs.push({
           courseID: String(row[0]),
           courseworkID: row.length > 1 ? String(row[1]) : "",
-          targetSheetName: row.length > 2 ? String(row[2]) : ""
+          targetSheetName:
+            row.length > 2 && String(row[2]) !== ""
+              ? String(row[2])
+              : _SubmissionsSheetDefaultName
         });
       }
     });
@@ -45,7 +50,7 @@ export namespace LibConfig {
 
     config.pairs.forEach(pair => {
       // Use target sheet as key for map; "_SUBMISSIONS" if empty
-      let key = pair.targetSheetName === "" ? "_SUBMISSIONS" : pair.targetSheetName;
+      let key = pair.targetSheetName;
 
       // Key missing? Add it, with an empty config
       if (!configs.has(key)) configs.set(key, { pairs: [] });

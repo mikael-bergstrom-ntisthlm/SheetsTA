@@ -70,7 +70,7 @@ export namespace PageGradingOverview {
       // -- SETUP
 
       // -- Width
-      let totalWidth = LibGClassroom.rosterHeaders.length + 2
+      let totalWidth = LibGClassroom.rosterHeaders.length + 2 // TODO: 2 and 4 here seem like magic numbers. Should at least be documented.
         + LibRubrics.GetTotalSizeNeeded(rubrics) + 4;
 
       LibGSheets.SetSheetWidth(gradingOverviewSheet, totalWidth);
@@ -313,19 +313,84 @@ export namespace PageGradingOverview {
   /* ---------------------------------------------------------------------------
     COLUMN MANIPULATION
   ----------------------------------------------------------------------------*/
+  //#region Column manipulation
 
+  /**
+   * Add a filtered column of submission links for each student to a grading overview sheet
+   * @param gradingOverviewSheet - The grading overview sheet to add submission columns to
+   * @param config - The config to use as source for submission info
+   * @param typeFilter - The regexp to match against submission's type
+   * @param mimeFilter - The regexp to match against submission's mime
+   * @param urlFilter - The regexp to match against submission's url
+   */
   export function AddSubmissionCategoryColumns(
     gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet,
     config: LibConfig.Config,
-    typeFilter: string,
-    mimeFilter: string,
-    urlFilter: string) {
+    filterCategory: LibGClassroom.SubmissionFilterProfile) {
+    
+    // Make one config per target sheet
+    const configs: Map<string, LibConfig.Config> = LibConfig.ConfigSplitByTargetSheet(config);
 
-    // Get the sheet(s) of the submissions
-    // Get the column nnumbers for the type, mime and url data of the submissions page
+    // Get a map of tags and colnums
+    const tagColNumbers = MakeTagColNumberMap(gradingOverviewSheet);
 
+    // Go through all target sheets and their configs
+    configs.forEach((config, targetSheetName) => {
+      const existingColumn = GetSubmissionCategoryColumn(targetSheetName, filterCategory, tagColNumbers);
+      
+      Browser.msgBox("" + existingColumn);
+
+      // TODO: Here
+      
+      // if the column doesn't exist, add it, populate its header
+      // and use its number
+      
+      // When we have a number, get that column's Range excluding header
+      //  And that range's Values
+      // Get all student submissions for this config
+      // Get shallow student data, to use for ordering
+      // For each submission, 
+      //   check if it matches the profile, otherwise continue
+      //   find the corresponding student row based on userid
+      // Insert the url
+
+    });
   }
 
+  function GetSubmissionCategoryColumn(
+    sheetName: string,
+    filterCategory: LibGClassroom.SubmissionFilterProfile,
+    tagColNumbers: Map<string, number>
+  ): number | undefined {
+
+    for (const [tag, colNum] of tagColNumbers) {
+      // Check if can be split
+      const tagParts = tag.split("|", 2)
+      if (tagParts.length < 2) continue;
+
+      // Check if sheetName & filter category name matches
+      const [tagSheetName, tagFilterCategoryName] = tagParts;
+      if (sheetName != tagSheetName) continue;
+      if (tagFilterCategoryName != filterCategory.name) continue;
+      
+      // If they all match, return the column number
+      return colNum;
+    }
+
+    return;
+  }
+
+
+  // split tag into 2
+  // check if part 1 == one of the config's pair's targetSheetName
+  // check if part 2 exists & is equal to filterCategory's name
+  //  if it is: Use that column for this targetSheetName's filtered submissions
+  //  if it is not: Add a new column  
+
+  // Get the sheet(s) of the submissions
+  // Get the column numbers for the type, mime and url data of the submissions page
+
+  // #endregion
   /* ---------------------------------------------------------------------------
     TRANSFERRING DATA
   ----------------------------------------------------------------------------*/
@@ -334,7 +399,7 @@ export namespace PageGradingOverview {
   /**
    * Retrieve basic shallow info of all students from a grading overview sheet
    * Does not include data ranges or rubrics
-   * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} spreadsheet - The spreadsheet whose overview to get students from
+   * @param {GoogleAppsScript.Spreadsheet.Sheet} gradingOverviewSheet - The grading overview sheet to get students from
    * @returns {StudentData[]} an array of student data
    */
   export function GetAllStudentsData(
@@ -601,10 +666,8 @@ export namespace PageGradingOverview {
 
   /**
    * Creates a Map<string, number> from a grading overview sheet, where the keys
-   *   are the tags and the values are the corresponding column number, counted 
-   *   from colDataStart
+   *   are the tags and the values are the corresponding column number
    * @param gradingOverviewSheet {GoogleAppsScript.Spreadsheet.Sheet} The grading overview sheet
-   * @param colDataStart {number} The column where grading/rubric/criteria data starts
    * @returns {Map<string, number>} The finished map
    */
   export function MakeTagColNumberMap(

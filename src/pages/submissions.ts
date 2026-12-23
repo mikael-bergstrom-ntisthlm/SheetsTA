@@ -5,8 +5,6 @@ import { LibUtils } from "../libs/utils.js";
 
 export namespace PageSubmissions {
 
-  const _SubmissionsSheetDefaultName = "SUBMISSIONS";
-
   const _submissionsColumnSetup: LibGClassroom.SubmissionColumnSetup = {
     userID: {title: "User ID", num: 1},
     courseID: {title: "Course ID", num: 2},
@@ -27,11 +25,11 @@ export namespace PageSubmissions {
     // Make one config per target sheet
     const configs: Map<string, LibConfig.Config> = LibConfig.ConfigSplitByTargetSheet(config);
 
-    configs.forEach((config, targetSheet) => {
+    configs.forEach((config, targetSheetName) => {
 
       // Get student submissions
       const submissions = LibGClassroom.GetStudentSubmissions(config);
-      const submissionsOrigo = LibGSheets.CreateOrGetSheet(targetSheet, spreadsheet, true).getRange(1, 1);
+      const submissionsOrigo = LibGSheets.CreateOrGetSheet(targetSheetName, spreadsheet, true).getRange(1, 1);
 
       const values = LibUtils.MapColumns<LibGClassroom.Submission, LibGClassroom.SubmissionColumnSetup>(submissions, _submissionsColumnSetup);
 

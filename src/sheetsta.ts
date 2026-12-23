@@ -88,6 +88,7 @@ function Setup() {
         .addSeparator()
         .addItem("Add roster to grading overview sheet", `${prefix}AddRosterToOverviewSheet`)
         .addItem("Update active criteria in overview sheet", `${prefix}UpdateGradingOverviewActiveFromTemplate`)
+        .addItem("Add column of filtered student submissions (git)", `${prefix}AddSubmissionColumnsGit`)
     )
     .addSeparator()
     .addItem("Student grading: Clear", `${prefix}ClearStudentGradingSheet`)
@@ -142,9 +143,9 @@ function GetAssignments() {
   const assignments = LibGClassroom.GetAssignments(config);
 
   let map: LibGClassroom.AssignmentColumnSetup = {
-    title: {title: "Title", num: 1},
-    courseID: {title: "Course ID", num: 2},
-    courseworkID: {title: "Coursework ID", num: 3}
+    title: { title: "Title", num: 1 },
+    courseID: { title: "Course ID", num: 2 },
+    courseworkID: { title: "Coursework ID", num: 3 }
   }
 
   // Map values to a 2d-array, using a predefined column map
@@ -172,13 +173,13 @@ function GetStudentSubmissions() {
   const submissions = LibGClassroom.GetStudentSubmissions(config);
 
   let map: LibGClassroom.SubmissionColumnSetup = {
-    userID: {title: "User ID", num: 1},
-    courseID: {title: "Course ID", num: 2},
-    courseworkID: {title: "Coursework ID", num: 3},
-    state: {title: "State", num: 4},
-    type: {title: "Type", num: 5},
-    mime: {title: "MIME", num: 6},
-    url: {title: "URL", num: 7},
+    userID: { title: "User ID", num: 1 },
+    courseID: { title: "Course ID", num: 2 },
+    courseworkID: { title: "Coursework ID", num: 3 },
+    state: { title: "State", num: 4 },
+    type: { title: "Type", num: 5 },
+    mime: { title: "MIME", num: 6 },
+    url: { title: "URL", num: 7 },
   }
 
   const values = LibUtils.MapColumns<LibGClassroom.Submission, LibGClassroom.SubmissionColumnSetup>(submissions, map);
@@ -273,7 +274,10 @@ function UpdateAll() {
 function SetupGradingOverviewSheet() {
   const spreadsheet = SpreadsheetApp.getActive();
   const config = PageMasterConfig.GetMasterConfig(spreadsheet)
-  if (!config || !spreadsheet) return;
+  if (!config || !spreadsheet) {
+    Browser.msgBox("Missing config sheet failed to get spreadsheet");
+    return;
+  }
 
   PageGradingOverview.Setup.Setup(spreadsheet, config);
 }
@@ -282,9 +286,31 @@ function AddRosterToOverviewSheet() {
   const spreadsheet = SpreadsheetApp.getActive();
   const gradingOverviewSheet = PageGradingOverview.GetDefaultGradingOverviewSheet(spreadsheet);
   const config = PageMasterConfig.GetMasterConfig(spreadsheet)
-  if (!config || !gradingOverviewSheet) return;
+  if (!config || !gradingOverviewSheet) {
+    Browser.msgBox("Missing config sheet or grading overview sheet");
+    return;
+  }
 
   PageGradingOverview.AddRoster(config, gradingOverviewSheet);
+}
+
+function AddSubmissionColumnsGit() {
+  const spreadsheet = SpreadsheetApp.getActive();
+  const gradingOverviewSheet = PageGradingOverview.GetDefaultGradingOverviewSheet(spreadsheet);
+  const config = PageMasterConfig.GetMasterConfig(spreadsheet);
+  if (!config || !gradingOverviewSheet) {
+    Browser.msgBox("Missing config sheet or grading overview sheet");
+    return;
+  }
+
+  const profile: LibGClassroom.SubmissionFilterProfile = {
+    name: "git",
+    mimeFilter: null,
+    typeFilter: null,
+    urlFilter: /github\.com/
+  }
+
+  PageGradingOverview.AddSubmissionCategoryColumns(gradingOverviewSheet, config, profile);
 }
 
 function UpdateGradingOverviewActiveFromTemplate() {
