@@ -252,7 +252,7 @@ export namespace LibGClassroom {
     url: LibUtils.ColumnMetadata,
   }
 
-    export interface SubmissionFilterProfile {
+  export interface SubmissionFilterProfile {
     name: string,
     mimeFilter: RegExp | null,
     typeFilter: RegExp | null,

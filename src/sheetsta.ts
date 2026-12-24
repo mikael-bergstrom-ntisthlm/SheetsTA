@@ -79,8 +79,8 @@ function Setup() {
       SpreadsheetApp.getUi().createMenu("Setup")
         .addItem("Create master config", `${prefix}MasterConfigCreate`)
         .addSeparator()
-        .addItem("Update roster", `${prefix}UpdateRoster`)
-        .addItem("Update submissions", `${prefix}UpdateSubmissions`)
+        .addItem("Update roster page", `${prefix}UpdateRoster`)
+        .addItem("Update submissions page", `${prefix}UpdateSubmissions`)
         .addSeparator()
         .addItem("Setup grading overview sheet", `${prefix}SetupGradingOverviewSheet`)
         .addItem("Setup student grading sheet", `${prefix}SetupStudentGradingSheet`)
@@ -88,7 +88,11 @@ function Setup() {
         .addSeparator()
         .addItem("Add roster to grading overview sheet", `${prefix}AddRosterToOverviewSheet`)
         .addItem("Update active criteria in overview sheet", `${prefix}UpdateGradingOverviewActiveFromTemplate`)
-        .addItem("Add column of filtered student submissions (git)", `${prefix}AddSubmissionColumnsGit`)
+        .addSeparator()
+        .addItem("Add column of unfiltered student submissions", `${prefix}AddSubmissionColumns`)
+        .addItem("Add column of filtered student submissions (github links)", `${prefix}AddSubmissionColumnsGit`)
+        .addItem("Add column of filtered student submissions (videos)", `${prefix}AddSubmissionColumnsVideo`)
+        .addItem("Add column of filtered student submissions (images)", `${prefix}AddSubmissionColumnsImage`)
     )
     .addSeparator()
     .addItem("Student grading: Clear", `${prefix}ClearStudentGradingSheet`)
@@ -294,25 +298,6 @@ function AddRosterToOverviewSheet() {
   PageGradingOverview.AddRoster(config, gradingOverviewSheet);
 }
 
-function AddSubmissionColumnsGit() {
-  const spreadsheet = SpreadsheetApp.getActive();
-  const gradingOverviewSheet = PageGradingOverview.GetDefaultGradingOverviewSheet(spreadsheet);
-  const config = PageMasterConfig.GetMasterConfig(spreadsheet);
-  if (!config || !gradingOverviewSheet) {
-    Browser.msgBox("Missing config sheet or grading overview sheet");
-    return;
-  }
-
-  const profile: LibGClassroom.SubmissionFilterProfile = {
-    name: "git",
-    mimeFilter: null,
-    typeFilter: null,
-    urlFilter: /github\.com/
-  }
-
-  PageGradingOverview.AddSubmissionCategoryColumns(gradingOverviewSheet, config, profile);
-}
-
 function UpdateGradingOverviewActiveFromTemplate() {
   const spreadsheet = SpreadsheetApp.getActive();
   PageGradingOverview.Setup.UpdateActiveCriteriaFromTemplate(spreadsheet)
@@ -371,6 +356,89 @@ function TransferFromOverviewToStudentGrading() {
     studentGradingSheet,
     PageStudentGrading.setup
   );
+}
+
+//#endregion
+
+/* -----------------------------------------------------------------------------
+  SUBMISSION COLUMNS
+------------------------------------------------------------------------------*/
+//#region Submission columns
+
+function AddSubmissionColumns() {
+  const spreadsheet = SpreadsheetApp.getActive();
+  const gradingOverviewSheet = PageGradingOverview.GetDefaultGradingOverviewSheet(spreadsheet);
+  const config = PageMasterConfig.GetMasterConfig(spreadsheet);
+  if (!config || !gradingOverviewSheet) {
+    Browser.msgBox("Missing config sheet or grading overview sheet");
+    return;
+  }
+
+  const profile: LibGClassroom.SubmissionFilterProfile = {
+    name: "all",
+    mimeFilter: null,
+    typeFilter: null,
+    urlFilter: null
+  }
+
+  PageGradingOverview.AddSubmissionCategoryColumns(gradingOverviewSheet, config, profile);
+}
+
+function AddSubmissionColumnsGit() {
+  const spreadsheet = SpreadsheetApp.getActive();
+  const gradingOverviewSheet = PageGradingOverview.GetDefaultGradingOverviewSheet(spreadsheet);
+  const config = PageMasterConfig.GetMasterConfig(spreadsheet);
+  if (!config || !gradingOverviewSheet) {
+    Browser.msgBox("Missing config sheet or grading overview sheet");
+    return;
+  }
+
+  const profile: LibGClassroom.SubmissionFilterProfile = {
+    name: "git",
+    mimeFilter: null,
+    typeFilter: null,
+    urlFilter: /github\.com/
+  }
+
+  PageGradingOverview.AddSubmissionCategoryColumns(gradingOverviewSheet, config, profile);
+}
+
+function AddSubmissionColumnsVideo() {
+  const spreadsheet = SpreadsheetApp.getActive();
+  const gradingOverviewSheet = PageGradingOverview.GetDefaultGradingOverviewSheet(spreadsheet);
+  const config = PageMasterConfig.GetMasterConfig(spreadsheet);
+  if (!config || !gradingOverviewSheet) {
+    Browser.msgBox("Missing config sheet or grading overview sheet");
+    return;
+  }
+
+  const profile: LibGClassroom.SubmissionFilterProfile = {
+    name: "video",
+    mimeFilter: /video/,
+    typeFilter: null,
+    urlFilter: null
+  }
+
+  PageGradingOverview.AddSubmissionCategoryColumns(gradingOverviewSheet, config, profile);
+}
+
+function AddSubmissionColumnsImage() {
+  const spreadsheet = SpreadsheetApp.getActive();
+  const gradingOverviewSheet = PageGradingOverview.GetDefaultGradingOverviewSheet(spreadsheet);
+  const config = PageMasterConfig.GetMasterConfig(spreadsheet);
+  if (!config || !gradingOverviewSheet) {
+    Browser.msgBox("Missing config sheet or grading overview sheet");
+    return;
+  }
+
+  const profile: LibGClassroom.SubmissionFilterProfile = {
+    name: "image",
+    mimeFilter: /image/,
+    typeFilter: null,
+    urlFilter: null
+  }
+
+  PageGradingOverview.AddSubmissionCategoryColumns(gradingOverviewSheet, config, profile);
 }
 
 //#endregion

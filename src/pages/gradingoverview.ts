@@ -5,6 +5,7 @@ import { LibGSheets } from "../libs/sheets.js";
 import { LibStudents } from "../libs/students.js";
 import { PageResponse } from "./response.js";
 import { PageRubrics } from "./rubrics.js";
+import { PageSubmissions } from "./submissions.js";
 
 export namespace PageGradingOverview {
 
@@ -24,7 +25,7 @@ export namespace PageGradingOverview {
   const _RowGrade = 3;
   const _RowTag = 4;
   const _RowHeading = 5;
-  const _RowDataStart = 6;
+  const _RowDataStart = 6; // TODO: Shouldn't this just be the highest row + 1?
 
   export const studentColumnSetup: LibStudents.StudentColumnSetup = {
     colName: 3,
@@ -327,39 +328,112 @@ export namespace PageGradingOverview {
     gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet,
     config: LibConfig.Config,
     filterCategory: LibGClassroom.SubmissionFilterProfile) {
-    
+
     // Make one config per target sheet
     const configs: Map<string, LibConfig.Config> = LibConfig.ConfigSplitByTargetSheet(config);
 
     // Get a map of tags and colnums
     const tagColNumbers = MakeTagColNumberMap(gradingOverviewSheet);
 
+    // Get the fold
+    const lastColBeforeFold = gradingOverviewSheet.getFrozenColumns();
+
+    // Get data for all the students
+    const studentData = GetAllStudentsData(gradingOverviewSheet);
+
     // Go through all target sheets and their configs
     configs.forEach((config, targetSheetName) => {
-      const existingColumn = GetSubmissionCategoryColumn(targetSheetName, filterCategory, tagColNumbers);
-      
-      Browser.msgBox("" + existingColumn);
 
-      // TODO: Here
-      
-      // if the column doesn't exist, add it, populate its header
-      // and use its number
-      
-      // When we have a number, get that column's Range excluding header
-      //  And that range's Values
-      // Get all student submissions for this config
-      // Get shallow student data, to use for ordering
-      // For each submission, 
-      //   check if it matches the profile, otherwise continue
-      //   find the corresponding student row based on userid
-      // Insert the url
+      // Get all the submissions for this config
+      const studentSubmissions = LibGClassroom.GetStudentSubmissions(config);
 
+      // Get a column number to work with
+      const colNum = GetOrCreateSubmissionCategoryColumn(
+        targetSheetName,
+        filterCategory,
+        tagColNumbers,
+        lastColBeforeFold,
+        gradingOverviewSheet,
+      );
+
+      // Get & set up the column data range
+      const colRange = gradingOverviewSheet.getRange(_RowDataStart, colNum, studentData.length);
+      colRange.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+      const colValues = colRange.getValues();
+
+      // For each student, see which submissions match its ID and also the filter category
+      studentData.forEach((student, index) => {
+        const matchingSubmissions = studentSubmissions.filter(submission => {
+          if (submission.userID != student.id) return false;
+          if (filterCategory.mimeFilter && !filterCategory.mimeFilter.test(submission.mime)) return false;
+          if (filterCategory.typeFilter && !filterCategory.typeFilter.test(submission.type)) return false;
+          if (filterCategory.urlFilter && !filterCategory.urlFilter.test(submission.url)) return false;
+          return true;
+        })
+
+        // If there are multiple submissions matching; join their URLs with commas
+        colValues[index] = [matchingSubmissions.map(submission => submission.url).join(',')]
+      });
+
+      // Insert values into the column data range
+      colRange.setValues(colValues);
     });
   }
 
+  /**
+   * Find the column corresponding to a given submissions target sheet if it
+   *  exists, otherwise create it.
+   * @param targetSheetName - The submission target sheet name
+   * @param filterCategory - The submission filter profile
+   * @param tagColNumbers - A pre-calculated map of tags and their colum numbers
+   * @param lastColBeforeFold - The pre-determined last frozen column
+   * @param gradingOverviewSheet - The sheet to operate on
+   * @returns The column's number (one-based)
+   */
+  function GetOrCreateSubmissionCategoryColumn(
+    targetSheetName: string,
+    filterCategory: LibGClassroom.SubmissionFilterProfile,
+    tagColNumbers: Map<string, number>,
+    lastColBeforeFold: number,
+    gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet,
+  ) {
+
+    // Try to get the column, if it exists
+    let existingColumn = GetSubmissionCategoryColumn(targetSheetName, filterCategory, tagColNumbers);
+
+    // If it exists, return it
+    if (existingColumn) return existingColumn + 1;
+
+    // Create the column, if it doesn't exist
+    gradingOverviewSheet.insertColumnAfter(lastColBeforeFold);
+    const newColumnNum = lastColBeforeFold + 1;
+    gradingOverviewSheet.setColumnWidth(newColumnNum, 100);
+
+    const columnHeaderRange = gradingOverviewSheet.getRange(1,
+      newColumnNum,
+      _RowDataStart - 1
+    );
+
+    // Get the new column's values
+    const values: string[][] = columnHeaderRange.getValues();
+    values[_RowTag - 1] = [`${targetSheetName}|${filterCategory.name}`];
+    values[_RowHeading - 1] = [targetSheetName];
+    columnHeaderRange.setValues(values);
+
+    return newColumnNum;
+  }
+
+  /**
+   * Get the column number corresponding to a specific sheet name and submission
+   *  filter profile. The column number is zero-based.
+   * @param sheetName - The sheet name
+   * @param filterProfile - The submission filter profile
+   * @param tagColNumbers - A pre-calculated map of tags and their colum numbers
+   * @returns Either a number, if a matching column exists, or undefined
+   */
   function GetSubmissionCategoryColumn(
     sheetName: string,
-    filterCategory: LibGClassroom.SubmissionFilterProfile,
+    filterProfile: LibGClassroom.SubmissionFilterProfile,
     tagColNumbers: Map<string, number>
   ): number | undefined {
 
@@ -371,24 +445,14 @@ export namespace PageGradingOverview {
       // Check if sheetName & filter category name matches
       const [tagSheetName, tagFilterCategoryName] = tagParts;
       if (sheetName != tagSheetName) continue;
-      if (tagFilterCategoryName != filterCategory.name) continue;
-      
+      if (tagFilterCategoryName != filterProfile.name) continue;
+
       // If they all match, return the column number
       return colNum;
     }
 
     return;
   }
-
-
-  // split tag into 2
-  // check if part 1 == one of the config's pair's targetSheetName
-  // check if part 2 exists & is equal to filterCategory's name
-  //  if it is: Use that column for this targetSheetName's filtered submissions
-  //  if it is not: Add a new column  
-
-  // Get the sheet(s) of the submissions
-  // Get the column numbers for the type, mime and url data of the submissions page
 
   // #endregion
   /* ---------------------------------------------------------------------------
@@ -667,6 +731,7 @@ export namespace PageGradingOverview {
   /**
    * Creates a Map<string, number> from a grading overview sheet, where the keys
    *   are the tags and the values are the corresponding column number
+   *   Column numbers are zero-based.
    * @param gradingOverviewSheet {GoogleAppsScript.Spreadsheet.Sheet} The grading overview sheet
    * @returns {Map<string, number>} The finished map
    */
