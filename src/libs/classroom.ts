@@ -1,9 +1,11 @@
 import { LibConfig } from "./config.js";
 import { LibGithub } from "./github.js";
+import { LibStudents } from "./students.js";
 import { LibUtils } from "./utils.js";
 
 export namespace LibGClassroom {
 
+  // TODO: Refactor away this completely!
   export const rosterHeaders: string[] = ["Classroom", "CourseID", "Name", "Surname", "Email", "UserID"];
 
   /**
@@ -43,22 +45,19 @@ export namespace LibGClassroom {
     return classrooms;
   }
 
-  // TODO: refactor so instead it gives Student objects?
   /**
    * Creates a roster of students by combining student lists from 1+ Google Classrooms
    * @param {Config} config - The config object to use; will contain info on what classrooms to get rosters from
-   * @returns {string[][]} A two-dimensional array; an array of rows containing student data. First row is headers. Each row (inner array) will contain) columns: Classroom (name), Course ID, Name, Surname, Email, UserID.
+   * @returns {LibStudents.StudentData[]} An array of StudentData objects
    */
-  export function GetRoster(config: LibConfig.Config): string[][] {
-    let rosterValues: string[][] = [rosterHeaders];
+  export function GetRoster(config: LibConfig.Config): LibStudents.StudentData[] {
+    const roster: LibStudents.StudentData[] = [];
 
     // -- PROCESS CONFIG PAIRS
     config.pairs.forEach(pair => {
 
       // -- GET STUDENT LIST OF CLASSROOM
-
-      // "1" means second column, where CourseID is stored
-      if (rosterValues.some(row => row[1] === pair.courseID)) return; // Skip if course's roster is already processed
+      if (roster.some(student => student.courseId === pair.courseID)) return; // Skip if course's roster is already processed
 
       const classroomName = Classroom?.Courses?.get(pair.courseID).name ?? "unnamed classroom";
 
@@ -69,40 +68,37 @@ export namespace LibGClassroom {
       do { // For each page of results
 
         // -- GET ROSTER
-        const roster = Classroom?.Courses?.Students?.list(pair.courseID,
+        const gRoster = Classroom?.Courses?.Students?.list(pair.courseID,
           { pageToken: nextPageToken }
         );
 
-        if (roster?.students == undefined) {
+        if (gRoster?.students == undefined) {
           SpreadsheetApp.getUi().alert("No roster found");
           return;
         }
 
         // -- PROCESS ROSTER
-        roster.students.forEach(student => {
+        gRoster.students.forEach(gStudent => {
 
           // Skip if student already exists in roster
-          //  "5" is the column for "UserID"
-          if (rosterValues.some(row => row[5] === student.profile?.id)) return;
+          if (roster.some(student => student.id === gStudent.profile?.id)) return;
 
-          rosterValues.push(
-            [
-              classroomName,
-              pair.courseID,
-              student.profile?.name?.givenName ?? "",
-              student.profile?.name?.familyName ?? "",
-              student.profile?.emailAddress ?? "",
-              student.profile?.id ?? ""
-            ]
-          )
+          roster.push({
+            courseName: classroomName,
+            courseId: pair.courseID,
+            name: gStudent.profile?.name?.givenName ?? "",
+            surname: gStudent.profile?.name?.familyName ?? "",
+            email: gStudent.profile?.emailAddress ?? "",
+            id: gStudent.profile?.id ?? ""
+          })
         })
 
-        nextPageToken = roster.nextPageToken ?? "";
+        nextPageToken = gRoster.nextPageToken ?? "";
 
       } while (nextPageToken != "");
     });
 
-    return rosterValues;
+    return roster;
   }
 
   /**

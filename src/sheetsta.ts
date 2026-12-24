@@ -102,7 +102,8 @@ function GetRoster() {
 
   let rosterOrigo = range.offset(range.getHeight(), 0, 1, 1);
 
-  const values = LibGClassroom.GetRoster(config);
+  const roster = LibGClassroom.GetRoster(config);
+  const values = LibUtils.ObjectArrayToValueArray(roster, PageRoster.studentDataColumnSetup);
   LibGSheets.InsertValuesAt(values, rosterOrigo);
 }
 

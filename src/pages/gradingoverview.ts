@@ -662,8 +662,8 @@ export namespace PageGradingOverview {
       localRosterRange.clear();
     }
 
-    const rosterValues = LibGClassroom.GetRoster(config);
-    rosterValues.shift(); // Remove headers
+    const roster = LibGClassroom.GetRoster(config);
+    const rosterValues = LibUtils.ObjectArrayToValueArray(roster, studentColumnSetup, false);
     let range = LibGSheets.InsertValuesAt(rosterValues, gradingOverviewSheet.getRange(_RowDataStart, 1));
 
     // Reset filter
