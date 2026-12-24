@@ -41,16 +41,19 @@ function Setup() {
     )
     .addSubMenu(
       SpreadsheetApp.getUi().createMenu("Setup")
+        .addSubMenu(
+          SpreadsheetApp.getUi().createMenu("Extra")
+            .addItem("Update roster page", `${prefix}UpdateRoster`)
+            .addItem("Update submissions page", `${prefix}UpdateSubmissions`)
+        )
         .addItem("Create master config", `${prefix}MasterConfigCreate`)
         .addSeparator()
-        .addItem("Update roster page", `${prefix}UpdateRoster`)
-        .addItem("Update submissions page", `${prefix}UpdateSubmissions`)
-        .addSeparator()
+        .addItem("Setup rubrics sheet from url", `${prefix}SetupRubricsSheet`)
         .addItem("Setup grading overview sheet", `${prefix}SetupGradingOverviewSheet`)
         .addItem("Setup student grading sheet", `${prefix}SetupStudentGradingSheet`)
         .addItem("Setup response document template", `${prefix}SetupResponseTemplate`)
         .addSeparator()
-        .addItem("Add roster to grading overview sheet", `${prefix}AddRosterToOverviewSheet`)
+        .addItem("Update roster in grading overview sheet", `${prefix}AddRosterToOverviewSheet`)
         .addItem("Update active criteria in overview sheet", `${prefix}UpdateGradingOverviewActiveFromTemplate`)
         .addSeparator()
         .addItem("Add column of unfiltered student submissions", `${prefix}AddSubmissionColumns`)
@@ -238,6 +241,17 @@ function UpdateAll() {
   const config = PageMasterConfig.GetMasterConfig(spreadsheet)
   if (!config || !spreadsheet) return;
   PageMasterConfig.UpdateAllPages(config, spreadsheet);
+}
+
+//#endregion
+
+/* -----------------------------------------------------------------------------
+  GRADING SHEETS
+------------------------------------------------------------------------------*/
+//#region Grading sheets
+
+function SetupRubricsSheet() {
+  
 }
 
 //#endregion
