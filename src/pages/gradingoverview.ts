@@ -6,27 +6,28 @@ import { LibStudents } from "../libs/students.js";
 import { LibUtils } from "../libs/utils.js";
 import { PageResponse } from "./response.js";
 import { PageRubrics } from "./rubrics.js";
-import { PageSubmissions } from "./submissions.js";
 
 export namespace PageGradingOverview {
 
   const _GradingOverviewSheetName = "OVERVIEW";
 
-  const _ColAssignmentName = 1;
-  const _ColClassroomID = 1;
-  const _ColCourseID = 2;
-  const _ColFullName = 7;
-  const _ColOutput = 8;
+  export const setup: GradingOverviewSetup = {
+    ColAssignmentName: 1,
+    ColClassroomID: 1,
+    ColCourseID: 2,
+    ColFullName: 7,
+    ColOutput: 8,
 
-  const _ColSpanAssignmentName = 4;
+    ColSpanAssignmentName: 4,
 
-  const _RowAssignmentName = 1;
-  const _RowRubricTitle = 1;
-  const _RowCriteriaActive = 2;
-  const _RowGrade = 3;
-  const _RowTag = 4;
-  const _RowHeading = 5;
-  const _RowDataStart = 6; // TODO: Shouldn't this just be the highest row + 1?
+    RowAssignmentName: 1,
+    RowRubricTitle: 1,
+    RowCriteriaActive: 2,
+    RowGrade: 3,
+    RowTag: 4,
+    RowHeading: 5,
+    RowDataStart: 6, // TODO: Shouldn't this just be the highest row + 1?
+  };
 
   export const studentColumnSetup: LibStudents.StudentDataColumnSetup = {
     courseName: { title: "Classroom", num: 1 },
@@ -34,7 +35,7 @@ export namespace PageGradingOverview {
     name: { title: "Name", num: 3 },
     surname: { title: "Surname", num: 4 },
     email: { title: "E-mail", num: 5 },
-    id: {title: "UserID", num: 6}
+    id: { title: "UserID", num: 6 }
   }
 
   export function GetDefaultGradingOverviewSheet(spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet):
@@ -74,8 +75,11 @@ export namespace PageGradingOverview {
       // -- SETUP
 
       // -- Width
-      let totalWidth = LibGClassroom.rosterHeaders.length + 2 // TODO: 2 and 4 here seem like magic numbers. Should at least be documented.
-        + LibRubrics.GetTotalSizeNeeded(rubrics) + 4;
+      let rosterHeaders = LibUtils.ObjectArrayToValueArray([], studentColumnSetup)[0]
+      let totalWidth = rosterHeaders.length + 2 // 2 because we add "full name" and "output"
+        + LibRubrics.GetTotalSizeNeeded(rubrics) + 4; // 4 for "comment", "response" and 1 empty at the end.
+
+      // TODO: Ideally make the 2 and the 4 be calculated instead of magic numbers
 
       LibGSheets.SetSheetWidth(gradingOverviewSheet, totalWidth);
 
@@ -102,11 +106,11 @@ export namespace PageGradingOverview {
 
     function SetupRosterArea(gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
       let fullNameRange = gradingOverviewSheet.getRange(
-        _RowDataStart, _ColFullName,
-        gradingOverviewSheet.getMaxRows() - _RowDataStart
+        setup.RowDataStart, setup.ColFullName,
+        gradingOverviewSheet.getMaxRows() - setup.RowDataStart
       );
 
-      fullNameRange.setFormula(`=${String.fromCharCode(64 + studentColumnSetup.surname.num)}${_RowDataStart} & " " & ${String.fromCharCode(64 + studentColumnSetup.name.num)}${_RowDataStart}`);
+      fullNameRange.setFormula(`=${String.fromCharCode(64 + studentColumnSetup.surname.num)}${setup.RowDataStart} & " " & ${String.fromCharCode(64 + studentColumnSetup.name.num)}${setup.RowDataStart}`);
 
       fullNameRange.setBackground("#d9d9d9");
     }
@@ -121,7 +125,7 @@ export namespace PageGradingOverview {
 
       // Get the range we need
       let rubricHeaderRange = gradingOverviewSheet.getRange(
-        _RowCriteriaActive, 1,
+        setup.RowCriteriaActive, 1,
         1, gradingOverviewSheet.getLastColumn()
       );
       let rubricHeaderRangeValues = rubricHeaderRange.getValues();
@@ -149,16 +153,16 @@ export namespace PageGradingOverview {
     function SetupRosterHeader(gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
 
       // Prepare headers
-      let rosterHeaders = LibGClassroom.rosterHeaders;
+      let rosterHeaders = LibUtils.ObjectArrayToValueArray([], studentColumnSetup)[0];
       rosterHeaders.push("Full name");
       rosterHeaders.push("Output");
 
       // Freeze rows & columns to create quadrants
       gradingOverviewSheet.setFrozenColumns(rosterHeaders.length);
-      gradingOverviewSheet.setFrozenRows(_RowDataStart - 1);
+      gradingOverviewSheet.setFrozenRows(setup.RowDataStart - 1);
 
       // Setup roster headings (top-left quadrant)
-      let headerRange = gradingOverviewSheet.getRange(_RowTag, 1, 2, rosterHeaders.length);
+      let headerRange = gradingOverviewSheet.getRange(setup.RowTag, 1, 2, rosterHeaders.length);
       let headerRangeValues = headerRange.getValues();
 
       // 0 is the tag row, 1 is the human-readable header row
@@ -171,21 +175,21 @@ export namespace PageGradingOverview {
 
       gradingOverviewSheet.setColumnWidth(studentColumnSetup.name.num, 150);
       gradingOverviewSheet.setColumnWidth(studentColumnSetup.surname.num, 150);
-      gradingOverviewSheet.setColumnWidth(_ColClassroomID, 150);
-      gradingOverviewSheet.setColumnWidth(_ColFullName, 150);
-      gradingOverviewSheet.setColumnWidth(_ColOutput, 50);
+      gradingOverviewSheet.setColumnWidth(setup.ColClassroomID, 150);
+      gradingOverviewSheet.setColumnWidth(setup.ColFullName, 150);
+      gradingOverviewSheet.setColumnWidth(setup.ColOutput, 50);
 
       gradingOverviewSheet.hideColumns(studentColumnSetup.id.num);
-      gradingOverviewSheet.hideColumns(_ColCourseID);
+      gradingOverviewSheet.hideColumns(setup.ColCourseID);
       gradingOverviewSheet.hideColumns(studentColumnSetup.email.num);
     }
 
     function SetupAssignmentName(assignmentName: string, gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
 
       gradingOverviewSheet.getRange(
-        _RowAssignmentName, _ColAssignmentName,
-        _RowTag - _RowAssignmentName,
-        Math.min(gradingOverviewSheet.getFrozenColumns(), _ColSpanAssignmentName)
+        setup.RowAssignmentName, setup.ColAssignmentName,
+        setup.RowTag - setup.RowAssignmentName,
+        Math.min(gradingOverviewSheet.getFrozenColumns(), setup.ColSpanAssignmentName)
       ).merge()
         .setFontSize(24)
         .setFontWeight("bold")
@@ -216,29 +220,29 @@ export namespace PageGradingOverview {
         FormatRubricSingleHeader(gradingOverviewSheet, startColumn + currentCol, rubric);
 
         // Set rubric heading
-        rubricHeaderRangeValues[_RowRubricTitle - 1][currentCol]
+        rubricHeaderRangeValues[setup.RowRubricTitle - 1][currentCol]
           = rubric.name;
 
         // Insert criteria info
         rubric.criteria.forEach(criteria => {
-          rubricHeaderRangeValues[_RowHeading - 1][currentCol]
+          rubricHeaderRangeValues[setup.RowHeading - 1][currentCol]
             = criteria.name;
-          rubricHeaderRangeValues[_RowTag - 1][currentCol]
+          rubricHeaderRangeValues[setup.RowTag - 1][currentCol]
             = criteria.tag;
-          rubricHeaderRangeValues[_RowGrade - 1][currentCol]
+          rubricHeaderRangeValues[setup.RowGrade - 1][currentCol]
             = criteria.grade;
-          rubricHeaderRangeValues[_RowCriteriaActive - 1][currentCol]
+          rubricHeaderRangeValues[setup.RowCriteriaActive - 1][currentCol]
             = criteria.active;
 
           currentCol++;
         });
 
         // -- Setup Grade column for rubric
-        rubricHeaderRangeValues[_RowTag - 1][currentCol]
+        rubricHeaderRangeValues[setup.RowTag - 1][currentCol]
           = rubric.gradeTag;
-        rubricHeaderRangeValues[_RowHeading - 1][currentCol]
+        rubricHeaderRangeValues[setup.RowHeading - 1][currentCol]
           = "Grade";
-        rubricHeaderRangeValues[_RowCriteriaActive - 1][currentCol]
+        rubricHeaderRangeValues[setup.RowCriteriaActive - 1][currentCol]
           = true;
 
 
@@ -247,15 +251,15 @@ export namespace PageGradingOverview {
 
       // -- Comment header
       const commentColNum = currentCol;
-      rubricHeaderRangeValues[_RowHeading - 1][currentCol] = "Comment";
-      rubricHeaderRangeValues[_RowTag - 1][currentCol] = "comment";
+      rubricHeaderRangeValues[setup.RowHeading - 1][currentCol] = "Comment";
+      rubricHeaderRangeValues[setup.RowTag - 1][currentCol] = "comment";
 
       currentCol += 2;
 
       // -- Response doc header
       const responseDocColNum = currentCol
-      rubricHeaderRangeValues[_RowHeading - 1][responseDocColNum] = "RESPONSE";
-      rubricHeaderRangeValues[_RowTag - 1][responseDocColNum] = PageResponse._ResponseDocTag;
+      rubricHeaderRangeValues[setup.RowHeading - 1][responseDocColNum] = "RESPONSE";
+      rubricHeaderRangeValues[setup.RowTag - 1][responseDocColNum] = PageResponse._ResponseDocTag;
 
       // -- Insert values into range
       rubricHeaderRange.setValues(rubricHeaderRangeValues);
@@ -269,14 +273,14 @@ export namespace PageGradingOverview {
     function FormatRubricSingleHeader(gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet, rubricColumn: number, rubric: LibRubrics.Rubric) {
       // -- Rubric titles visuals
       let rubricTitleRange = gradingOverviewSheet.getRange(
-        _RowRubricTitle, rubricColumn,
+        setup.RowRubricTitle, rubricColumn,
         1, rubric.criteria.length + 1);
       rubricTitleRange.merge();
       rubricTitleRange.setFontWeight("bold");
 
       // -- Criteria active checkboxes
       let criteriaCheckboxRange = gradingOverviewSheet.getRange(
-        _RowCriteriaActive, rubricColumn,
+        setup.RowCriteriaActive, rubricColumn,
         1, rubric.criteria.length + 1);
       criteriaCheckboxRange.insertCheckboxes();
 
@@ -292,10 +296,10 @@ export namespace PageGradingOverview {
     function FormatHeader(gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
       let lastCol = gradingOverviewSheet.getLastColumn();
       let headingRange = gradingOverviewSheet.getRange(
-        _RowHeading, 1, 1,
+        setup.RowHeading, 1, 1,
         lastCol);
       let tagRange = gradingOverviewSheet.getRange(
-        _RowTag, 1, 1,
+        setup.RowTag, 1, 1,
         lastCol);
 
       headingRange.setFontWeight("bold");
@@ -360,7 +364,7 @@ export namespace PageGradingOverview {
       );
 
       // Get & set up the column data range
-      const colRange = gradingOverviewSheet.getRange(_RowDataStart, colNum, studentData.length);
+      const colRange = gradingOverviewSheet.getRange(setup.RowDataStart, colNum, studentData.length);
       colRange.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
       const colValues = colRange.getValues();
 
@@ -414,13 +418,13 @@ export namespace PageGradingOverview {
 
     const columnHeaderRange = gradingOverviewSheet.getRange(1,
       newColumnNum,
-      _RowDataStart - 1
+      setup.RowDataStart - 1
     );
 
     // Get the new column's values
     const values: string[][] = columnHeaderRange.getValues();
-    values[_RowTag - 1] = [`${targetSheetName}|${filterCategory.name}`];
-    values[_RowHeading - 1] = [targetSheetName];
+    values[setup.RowTag - 1] = [`${targetSheetName}|${filterCategory.name}`];
+    values[setup.RowHeading - 1] = [targetSheetName];
     columnHeaderRange.setValues(values);
 
     return newColumnNum;
@@ -474,8 +478,8 @@ export namespace PageGradingOverview {
   ): LibStudents.StudentData[] {
 
     const studentsRange = gradingOverviewSheet.getRange(
-      _RowDataStart, 1,
-      gradingOverviewSheet.getLastRow() - _RowDataStart + 1,
+      setup.RowDataStart, 1,
+      gradingOverviewSheet.getLastRow() - setup.RowDataStart + 1,
       gradingOverviewSheet.getFrozenColumns()
     )
 
@@ -621,7 +625,7 @@ export namespace PageGradingOverview {
 
     // Get the student's data
     const studentDataValues = gradingOverviewSheet.getRange(
-      _RowDataStart + studentRowNum, // Student's row
+      setup.RowDataStart + studentRowNum, // Student's row
       1,
       1, // only one row
       gradingOverviewSheet.getMaxColumns()
@@ -664,7 +668,7 @@ export namespace PageGradingOverview {
 
     const roster = LibGClassroom.GetRoster(config);
     const rosterValues = LibUtils.ObjectArrayToValueArray(roster, studentColumnSetup, false);
-    let range = LibGSheets.InsertValuesAt(rosterValues, gradingOverviewSheet.getRange(_RowDataStart, 1));
+    let range = LibGSheets.InsertValuesAt(rosterValues, gradingOverviewSheet.getRange(setup.RowDataStart, 1));
 
     // Reset filter
     gradingOverviewSheet.getFilter()?.remove();
@@ -696,7 +700,7 @@ export namespace PageGradingOverview {
 
   function GetStudentsRange(gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
     const colNums = [
-      _ColClassroomID, _ColCourseID,
+      setup.ColClassroomID, setup.ColCourseID,
       studentColumnSetup.email.num, studentColumnSetup.name.num,
       studentColumnSetup.surname.num, studentColumnSetup.id.num
     ] // TODO: It should be possible to do this programmatically
@@ -708,7 +712,7 @@ export namespace PageGradingOverview {
     const studentAreaHeight = gradingOverviewSheet.getMaxRows()
 
     const localRosterRange = gradingOverviewSheet.getRange(
-      _RowDataStart, firstColumnWithStudentData,
+      setup.RowDataStart, firstColumnWithStudentData,
       studentAreaHeight, // numrows
       studentDataWidth // numcols
     )
@@ -723,7 +727,7 @@ export namespace PageGradingOverview {
   ): LibGSheets.RangeValuePair {
 
     const data = gradingOverviewSheet.getRange(
-      _RowDataStart + offset,
+      setup.RowDataStart + offset,
       colDataStart,
       1, // only one row
       gradingOverviewSheet.getMaxColumns() - (colDataStart - 1)
@@ -748,7 +752,7 @@ export namespace PageGradingOverview {
 
     // Get the tags-row from the overview sheet
     const tagsValues = gradingOverviewSheet.getRange(
-      _RowTag,
+      setup.RowTag,
       1,
       1, // only one row
       gradingOverviewSheet.getMaxColumns()
@@ -799,4 +803,28 @@ export namespace PageGradingOverview {
   }
 
   //#endregion
+
+  /*----------------------------------------------------------------------------
+    INTERFACES
+  ----------------------------------------------------------------------------*/
+  //#region Interfaces
+  export interface GradingOverviewSetup {
+    ColAssignmentName: number,
+    ColClassroomID: number,
+    ColCourseID: number,
+    ColFullName: number,
+    ColOutput: number,
+
+    ColSpanAssignmentName: number,
+
+    RowAssignmentName: number,
+    RowRubricTitle: number,
+    RowCriteriaActive: number,
+    RowGrade: number,
+    RowTag: number,
+    RowHeading: number,
+    RowDataStart: number, // TODO: Shouldn't this just be the highest row + 1?
+  }
+  //#endregion
+
 }

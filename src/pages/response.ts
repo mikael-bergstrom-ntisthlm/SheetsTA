@@ -1,6 +1,7 @@
 import { LibRubrics } from "../libs/rubrics.js";
 import { LibGSheets } from "../libs/sheets.js";
 import { LibStudents } from "../libs/students.js";
+import { LibUtils } from "../libs/utils.js";
 import { PageRubrics } from "./rubrics.js";
 import { PageStudentDetails } from "./studentdetails.js";
 
@@ -146,7 +147,8 @@ export namespace PageResponse {
 
   /**
    * 
-   * @param rowBlocks An array of Ranges; expected to already be full-width
+   * @param rowBlocks An array of Ranges; expected to already be full-width.
+   *   Each Range contains one or more student rows
    * @param tagColNumbers A map of tags and columns matching the rowBlocks
    * @param targetFolder The folder where response documents are moved to
    * @param responseTemplateSheet The sheet to use as template
@@ -156,7 +158,7 @@ export namespace PageResponse {
   export function GenerateOrUpdateResponseDocuments(
     rowBlocks: GoogleAppsScript.Spreadsheet.Range[],
     tagColNumbers: Map<string, number>,
-    studentColumnSetup: LibStudents.StudentColumnSetup,
+    studentColumnSetup: LibStudents.StudentDataColumnSetup,
     targetFolder: GoogleAppsScript.Drive.Folder,
     responseTemplateSheet: GoogleAppsScript.Spreadsheet.Sheet,
     rubricsSheet: GoogleAppsScript.Spreadsheet.Sheet,
@@ -181,7 +183,12 @@ export namespace PageResponse {
 
     rowBlocks.forEach(rowBlock => {
       const rowBlockValues = rowBlock.getValues();
-      const students = LibStudents.GetStudentsDataFromValues(rowBlockValues, studentColumnSetup);
+
+      // Get StudentData objects for students in the current block
+      const students = LibUtils.ValueArrayToObjectArray<LibStudents.StudentData, LibStudents.StudentDataColumnSetup>(
+        rowBlockValues, studentColumnSetup, LibStudents.PrototypeStudentData
+      );
+        // LibStudents.GetStudentsDataFromValues(rowBlockValues, studentColumnSetup);
 
       // -- Go through each student of the current block
       for (let i = 0; i < students.length; i++) {
@@ -194,13 +201,13 @@ export namespace PageResponse {
           rubrics: JSON.parse(JSON.stringify(rubrics))
         }
 
+        // Get the rubric data from the row, insert it into the student object
         LibStudents.InsertRowDataIntoStudent(student, tagColNumbers, rowBlockValues[i]);
 
         // -- PREP DOCUMENT
         let responseDocUrl: string = rowBlockValues[i][responseColNum];
 
         // TODO: It would be nice to be able to "force" a *complete* refresh of the target doc
-
 
         let studentResponseSpreadsheet =
           GetOrCreateStudentResponseSpreadsheet(student, assignmentName, responseDocUrl, targetFolder);

@@ -5,9 +5,6 @@ import { LibUtils } from "./utils.js";
 
 export namespace LibGClassroom {
 
-  // TODO: Refactor away this completely!
-  export const rosterHeaders: string[] = ["Classroom", "CourseID", "Name", "Surname", "Email", "UserID"];
-
   /**
    * Creates a list of active classrooms the current user has access to
    * @returns {Classroom[]} An array of classroom objects

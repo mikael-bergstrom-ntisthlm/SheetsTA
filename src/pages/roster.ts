@@ -4,8 +4,6 @@ import { LibGSheets } from "../libs/sheets.js";
 import { LibStudents } from "../libs/students.js";
 import { LibUtils } from "../libs/utils.js";
 
-//TODO: Get students from the roster (to, for instance, the overview)
-
 export namespace PageRoster {
 
   const rosterSheetName = "_ROSTER";

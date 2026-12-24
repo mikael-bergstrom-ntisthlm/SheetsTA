@@ -6,10 +6,12 @@ export namespace PageRubrics {
 
   const _RubricsSheetName = "_RUBRICS";
 
-  const _ColRubricTitle = 1;
-  const _ColCriteriaName = 2;
-  const _ColCriteriaGrade = 3;
-  const _ColCriteriaActive = 4;
+  export const setup: RubricColumnSetup = {
+    ColRubricTitle: 1,
+    ColCriteriaName: 2,
+    ColCriteriaGrade: 3,
+    ColCriteriaActive: 4,
+  }
 
   /**
    * Get an array of Rubrics and criteria from a rubrics setup sheet
@@ -30,28 +32,28 @@ export namespace PageRubrics {
     rubricsData.forEach(rubricDataRow => {
 
       // Check if rubric column contains a new rubric title
-      if (rubricDataRow[_ColRubricTitle - 1] !== "") {
+      if (rubricDataRow[setup.ColRubricTitle - 1] !== "") {
         currentRubric = {
-          name: rubricDataRow[_ColRubricTitle - 1],
+          name: rubricDataRow[setup.ColRubricTitle - 1],
           criteria: [],
-          gradeTag: LibRubrics.GetSafeTagName(rubricDataRow[_ColRubricTitle - 1]) + "grade"
+          gradeTag: LibRubrics.GetSafeTagName(rubricDataRow[setup.ColRubricTitle - 1]) + "grade"
         }
         rubrics.push(currentRubric);
       }
 
       // Criteria
-      if (rubricDataRow[_ColCriteriaName - 1] !== ""
-        && rubricDataRow[_ColCriteriaGrade - 1] !== ""
+      if (rubricDataRow[setup.ColCriteriaName - 1] !== ""
+        && rubricDataRow[setup.ColCriteriaGrade - 1] !== ""
         && currentRubric
       ) {
         currentRubric.criteria.push(
           {
-            name: rubricDataRow[_ColCriteriaName - 1],
+            name: rubricDataRow[setup.ColCriteriaName - 1],
             tag: LibRubrics.GetSafeTagName(
-              rubricDataRow[_ColCriteriaName - 1]
+              rubricDataRow[setup.ColCriteriaName - 1]
             ),
-            grade: rubricDataRow[_ColCriteriaGrade - 1],
-            active: rubricDataRow[_ColCriteriaActive - 1] ? true : false
+            grade: rubricDataRow[setup.ColCriteriaGrade - 1],
+            active: rubricDataRow[setup.ColCriteriaActive - 1] ? true : false
           }
         )
       }
@@ -70,5 +72,17 @@ export namespace PageRubrics {
 
     return spreadsheet.getSheetByName(_RubricsSheetName);
   }
+
+  /*----------------------------------------------------------------------------
+    INTERFACES
+  ----------------------------------------------------------------------------*/
+  //#region Interfaces
+  export interface RubricColumnSetup {
+    ColRubricTitle: number,
+    ColCriteriaName: number,
+    ColCriteriaGrade: number,
+    ColCriteriaActive: number,
+  }
+  //#endregion
 
 }
