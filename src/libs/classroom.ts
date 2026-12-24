@@ -6,19 +6,18 @@ export namespace LibGClassroom {
 
   export const rosterHeaders: string[] = ["Classroom", "CourseID", "Name", "Surname", "Email", "UserID"];
 
-  // TODO: refactor so instead it gives an array of classroom objects
   /**
    * Creates a list of active classrooms the current user has access to
-   * @returns {string[][]} A two-dimensional array; an array of rows containing classroom data. First row is headers. Each row (inner array) will contain) columns: Course name, CourseID
+   * @returns {Classroom[]} An array of classroom objects
    */
-  export function GetClassrooms(): string[][] {
-    let classroomValues: string[][] = [["Course name", "CourseID"]];
+  export function GetClassrooms(): Classroom[] {
+    let classrooms: Classroom[] = [];
     let nextPageToken: string = "";
 
     do {
 
       // -- GET CLASSROOMS
-      const classrooms = Classroom?.Courses?.list(
+      const gClassrooms = Classroom?.Courses?.list(
         {
           courseStates: ["ACTIVE"],
           pageToken: nextPageToken,
@@ -26,24 +25,22 @@ export namespace LibGClassroom {
         }
       )
 
-      if (classrooms?.courses == undefined) {
+      if (gClassrooms?.courses == undefined) {
         SpreadsheetApp.getUi().alert("No classrooms found!");
         return [];
       }
 
       // -- PROCESS CLASSROOMS
-      classrooms.courses.forEach(course => {
-        classroomValues.push(
-          [
-            course.name ?? "",
-            course.id ?? ""
-          ]
-        )
+      gClassrooms.courses.forEach(course => {
+        classrooms.push({
+          name: course.name ?? "",
+          id: course.id ?? ""
+        })
       });
 
     } while (nextPageToken != "");
 
-    return classroomValues;
+    return classrooms;
   }
 
   // TODO: refactor so instead it gives Student objects?
@@ -111,7 +108,7 @@ export namespace LibGClassroom {
   /**
    * Creates a list of assignments by combining assignment lists from 1+ Google Classrooms
    * @param {Config} config - The config object to use; will contain info on what classrooms to get assignments from
-   * @returns {Assignment[][]} An array of Assignment objects
+   * @returns {Assignment[]} An array of Assignment objects
    */
   export function GetAssignments(config: LibConfig.Config): Assignment[] {
     let values: Assignment[] = [];
@@ -232,6 +229,17 @@ export namespace LibGClassroom {
     INTERFACES
   ------------------------------------------------------------------------------*/
   //#region Interfaces
+
+  export interface Classroom {
+    name: string,
+    id: string
+  }
+
+  export interface ClassroomColumnSetup {
+    name: LibUtils.ColumnMetadata,
+    id: LibUtils.ColumnMetadata,
+  }
+
   export interface Submission {
     userID: string,
     courseID: string,
@@ -252,13 +260,6 @@ export namespace LibGClassroom {
     url: LibUtils.ColumnMetadata,
   }
 
-  export interface SubmissionFilterProfile {
-    name: string,
-    mimeFilter: RegExp | null,
-    typeFilter: RegExp | null,
-    urlFilter: RegExp | null
-  }
-
   export interface Assignment {
     title: string,
     courseID: string,
@@ -269,6 +270,13 @@ export namespace LibGClassroom {
     title: LibUtils.ColumnMetadata
     courseID: LibUtils.ColumnMetadata
     courseworkID: LibUtils.ColumnMetadata
+  }
+
+  export interface SubmissionFilterProfile {
+    name: string,
+    mimeFilter: RegExp | null,
+    typeFilter: RegExp | null,
+    urlFilter: RegExp | null
   }
 
   //#endregion

@@ -5,7 +5,38 @@ export namespace LibUtils {
     num: number
   }
 
-  export function MapColumns<T extends Object, U extends Object>(data: T[], map: U, includeHeaders: boolean = true): string[][] {
+  export function ValueArrayToObjectArray<T extends Object, U extends Object>(values: string[][], map: U, prototypeObject: T): T[] {
+
+    const result: T[] = [];
+    const columnMap: Map<string, number> = new Map();
+
+    // Map things out
+    Object.entries(map).forEach(([columnId, columnData]: [string, ColumnMetadata]) => {
+      columnMap.set(columnId, columnData.num);
+    })
+
+    // Go through the values
+    values.forEach(row => {
+      let obj: T = { ... prototypeObject}; // Shallow copy works because I know these interfaces are flat
+
+      let hasData = false;
+
+      // Go through the column map, examine the data in each corresponding cell of the current row
+      columnMap.forEach((columnId, columnData) => {
+        // Check if there's data at this column id
+        if (row[columnId - 1].length > 0) hasData = true;
+        else return;
+
+        obj = Object.defineProperty(obj, columnData, { value: row[columnId - 1]})
+      });
+
+      if (hasData) result.push(obj);
+    })
+
+    return result;
+  }
+
+  export function ObjectArrayToValueArray<T extends Object, U extends Object>(data: T[], map: U, includeHeaders: boolean = true): string[][] {
 
     const result: string[][] = [];
     const columnMap: Map<string, number> = new Map();

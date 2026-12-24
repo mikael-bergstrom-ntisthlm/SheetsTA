@@ -1,6 +1,11 @@
 import { LibRubrics } from "./rubrics.js";
+import { LibUtils } from "./utils.js";
 
 export namespace LibStudents {
+
+  export const PrototypeStudentData: StudentData = {
+    name: "", id: "", courseName: "", courseId: "", surname: "", email: ""
+  }
 
   /**
    * Takes a set of row-data and inserts it into a Student object, using a tag
@@ -55,47 +60,28 @@ export namespace LibStudents {
     }
   }
 
-
-  export function GetStudentsDataFromValues(
-    sourceValues: any[][],
-    setup: StudentColumnSetup
-  ): LibStudents.StudentData[] {
-
-    const studentsData: LibStudents.StudentData[] = [];
-
-    sourceValues.forEach(row => {
-      // Skip empties
-      if (row[setup.colUserId - 1].length === 0) return;
-
-      studentsData.push({
-        id: row[setup.colUserId - 1],
-        name: row[setup.colName - 1],
-        surname: row[setup.colSurname - 1],
-        email: row[setup.colEmail - 1]
-      });
-    });
-
-    return studentsData;
-  }
-
   /* -----------------------------------------------------------------------------
     INTERFACES
   ------------------------------------------------------------------------------*/
   //#region Interfaces
 
-  export interface StudentColumnSetup {
-    colName: number,
-    colSurname: number,
-    colEmail: number,
-    colUserId: number,
-  }
-
   export interface StudentData {
+    courseName: string,
+    courseId: string,
     id: string,
     name: string,
     surname: string,
     email: string,
     gradingData?: GradingData,
+  }
+
+  export interface StudentDataColumnSetup {
+    courseName: LibUtils.ColumnMetadata,
+    courseId: LibUtils.ColumnMetadata,
+    id: LibUtils.ColumnMetadata,
+    name: LibUtils.ColumnMetadata,
+    surname: LibUtils.ColumnMetadata,
+    email: LibUtils.ColumnMetadata,
   }
 
   export interface GradingData {

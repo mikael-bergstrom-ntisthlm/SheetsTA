@@ -19,42 +19,6 @@ function Setup() {
   let ui = SpreadsheetApp.getUi();
   const prefix: string = "SheetsTA2.";
 
-  // TODO: Restructure menus
-
-  /**
-   * - Tools
-   *   - Get list of classrooms
-   *   - Selected course ID
-   *     - Get roster
-   *     - Get list of assignments
-   *     - Get submissions
-   *   - Activity tracking
-   *     - Get document activity (weeks)
-   *     - Get document activity (dates)
-   *     - ----
-   *     - Get github repo activity (weeks)
-   *     - Get github repo activity (dates)
-   *   - Sanitize Github URLs
-   * - Setup
-   *   - Create config sheet
-   *   - ----
-   *   - Import rubrics sheet
-   *   - Create/update grading overview sheet
-   *   - Create/update single student grading sheet
-   *   - Create/update response document template
-   *   - ---- (Note: all ↓ should be as non-destructive as possible. Guardrails!)
-   *   - Overview: update rubrics
-   *   - Overview: update which criteria are active
-   *   - Overview: update roster
-   * - Grading
-   *   - Update submissions
-   *   - Grading: transfer to overview
-   *   - Grading: transfer from overview
-   *   - Response: Create/update student response
-   *   - Response: Read data from response doc
-   * - Response
-   */
-
   ui.createMenu("SheetsTA2")
     .addSubMenu(
       SpreadsheetApp.getUi().createMenu("Tools")
@@ -117,7 +81,14 @@ function GetClassrooms() {
     .getActiveRange();
   if (!classroomsOrigo) return;
 
-  const values = LibGClassroom.GetClassrooms();
+  let map: LibGClassroom.ClassroomColumnSetup = {
+    name: { title: "Course name", num: 1 },
+    id: { title: "Course ID", num: 2 }
+  }
+
+  const classrooms = LibGClassroom.GetClassrooms();
+  const values = LibUtils.ObjectArrayToValueArray(classrooms, map);
+
   LibGSheets.InsertValuesAt(values, classroomsOrigo);
 }
 
@@ -153,7 +124,7 @@ function GetAssignments() {
   }
 
   // Map values to a 2d-array, using a predefined column map
-  const values = LibUtils.MapColumns<LibGClassroom.Assignment, LibGClassroom.AssignmentColumnSetup>(assignments, map);
+  const values = LibUtils.ObjectArrayToValueArray<LibGClassroom.Assignment, LibGClassroom.AssignmentColumnSetup>(assignments, map);
 
   LibGSheets.InsertValuesAt(
     values,
@@ -186,7 +157,7 @@ function GetStudentSubmissions() {
     url: { title: "URL", num: 7 },
   }
 
-  const values = LibUtils.MapColumns<LibGClassroom.Submission, LibGClassroom.SubmissionColumnSetup>(submissions, map);
+  const values = LibUtils.ObjectArrayToValueArray<LibGClassroom.Submission, LibGClassroom.SubmissionColumnSetup>(submissions, map);
 
   LibGSheets.InsertValuesAt(values, submissionsSheetOrigo);
 }

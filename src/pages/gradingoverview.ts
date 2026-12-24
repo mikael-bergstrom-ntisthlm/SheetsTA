@@ -3,6 +3,7 @@ import { LibConfig } from "../libs/config.js";
 import { LibRubrics } from "../libs/rubrics.js";
 import { LibGSheets } from "../libs/sheets.js";
 import { LibStudents } from "../libs/students.js";
+import { LibUtils } from "../libs/utils.js";
 import { PageResponse } from "./response.js";
 import { PageRubrics } from "./rubrics.js";
 import { PageSubmissions } from "./submissions.js";
@@ -27,11 +28,13 @@ export namespace PageGradingOverview {
   const _RowHeading = 5;
   const _RowDataStart = 6; // TODO: Shouldn't this just be the highest row + 1?
 
-  export const studentColumnSetup: LibStudents.StudentColumnSetup = {
-    colName: 3,
-    colSurname: 4,
-    colEmail: 5,
-    colUserId: 6
+  export const studentColumnSetup: LibStudents.StudentDataColumnSetup = {
+    courseName: { title: "Classroom", num: 1 },
+    courseId: { title: "Course ID", num: 2 },
+    name: { title: "Name", num: 3 },
+    surname: { title: "Surname", num: 4 },
+    email: { title: "E-mail", num: 5 },
+    id: {title: "UserID", num: 6}
   }
 
   export function GetDefaultGradingOverviewSheet(spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet):
@@ -103,7 +106,7 @@ export namespace PageGradingOverview {
         gradingOverviewSheet.getMaxRows() - _RowDataStart
       );
 
-      fullNameRange.setFormula(`=${String.fromCharCode(64 + studentColumnSetup.colSurname)}${_RowDataStart} & " " & ${String.fromCharCode(64 + studentColumnSetup.colName)}${_RowDataStart}`);
+      fullNameRange.setFormula(`=${String.fromCharCode(64 + studentColumnSetup.surname.num)}${_RowDataStart} & " " & ${String.fromCharCode(64 + studentColumnSetup.name.num)}${_RowDataStart}`);
 
       fullNameRange.setBackground("#d9d9d9");
     }
@@ -166,15 +169,15 @@ export namespace PageGradingOverview {
 
       headerRange.setValues(headerRangeValues);
 
-      gradingOverviewSheet.setColumnWidth(studentColumnSetup.colName, 150);
-      gradingOverviewSheet.setColumnWidth(studentColumnSetup.colSurname, 150);
+      gradingOverviewSheet.setColumnWidth(studentColumnSetup.name.num, 150);
+      gradingOverviewSheet.setColumnWidth(studentColumnSetup.surname.num, 150);
       gradingOverviewSheet.setColumnWidth(_ColClassroomID, 150);
       gradingOverviewSheet.setColumnWidth(_ColFullName, 150);
       gradingOverviewSheet.setColumnWidth(_ColOutput, 50);
 
-      gradingOverviewSheet.hideColumns(studentColumnSetup.colUserId);
+      gradingOverviewSheet.hideColumns(studentColumnSetup.id.num);
       gradingOverviewSheet.hideColumns(_ColCourseID);
-      gradingOverviewSheet.hideColumns(studentColumnSetup.colEmail);
+      gradingOverviewSheet.hideColumns(studentColumnSetup.email.num);
     }
 
     function SetupAssignmentName(assignmentName: string, gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
@@ -476,7 +479,11 @@ export namespace PageGradingOverview {
       gradingOverviewSheet.getFrozenColumns()
     )
 
-    return LibStudents.GetStudentsDataFromValues(studentsRange.getValues(), studentColumnSetup);
+    return LibUtils.ValueArrayToObjectArray<LibStudents.StudentData, LibStudents.StudentDataColumnSetup>(
+      studentsRange.getValues(),
+      studentColumnSetup,
+      LibStudents.PrototypeStudentData
+    );
   }
 
 
@@ -690,9 +697,9 @@ export namespace PageGradingOverview {
   function GetStudentsRange(gradingOverviewSheet: GoogleAppsScript.Spreadsheet.Sheet) {
     const colNums = [
       _ColClassroomID, _ColCourseID,
-      studentColumnSetup.colEmail, studentColumnSetup.colName,
-      studentColumnSetup.colSurname, studentColumnSetup.colUserId
-    ]
+      studentColumnSetup.email.num, studentColumnSetup.name.num,
+      studentColumnSetup.surname.num, studentColumnSetup.id.num
+    ] // TODO: It should be possible to do this programmatically
 
     const firstColumnWithStudentData: number = Math.min(...colNums);
     const lastColumnWithStudentData: number = Math.max(...colNums);

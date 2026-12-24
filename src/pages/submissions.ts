@@ -31,7 +31,7 @@ export namespace PageSubmissions {
       const submissions = LibGClassroom.GetStudentSubmissions(config);
       const submissionsOrigo = LibGSheets.CreateOrGetSheet(targetSheetName, spreadsheet, true).getRange(1, 1);
 
-      const values = LibUtils.MapColumns<LibGClassroom.Submission, LibGClassroom.SubmissionColumnSetup>(submissions, _submissionsColumnSetup);
+      const values = LibUtils.ObjectArrayToValueArray<LibGClassroom.Submission, LibGClassroom.SubmissionColumnSetup>(submissions, _submissionsColumnSetup);
 
       // Insert submissions
       LibGSheets.InsertValuesAt(values, submissionsOrigo);
