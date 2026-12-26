@@ -272,6 +272,55 @@ export namespace LibGClassroom {
     urlFilter: RegExp | null
   }
 
+
+
+  //#endregion
+
+  /* -----------------------------------------------------------------------------
+  INTERFACES
+  ------------------------------------------------------------------------------*/
+  //#region Interfaces
+
+  /**
+   * Matches anything
+   */
+  export const FilterProfileNothing: LibGClassroom.SubmissionFilterProfile = {
+    name: "all",
+    mimeFilter: null,
+    typeFilter: null,
+    urlFilter: null
+  }
+
+  /**
+   * Matches submissions with URLs pointing to github
+   */
+  export const FilterProfileGithub: LibGClassroom.SubmissionFilterProfile = {
+    name: "git",
+    mimeFilter: null,
+    typeFilter: null,
+    urlFilter: /github\.com/
+  }
+
+  /**
+   * Matches submissions with a MIME type of 'video'
+   */
+  export const FilterProfileVideo: LibGClassroom.SubmissionFilterProfile = {
+    name: "video",
+    mimeFilter: /video/,
+    typeFilter: null,
+    urlFilter: null
+  }
+
+  /**
+   * Matches submissions with a MIME type of 'image'
+   */
+  export const FilterProfileImage: LibGClassroom.SubmissionFilterProfile = {
+    name: "image",
+    mimeFilter: /image/,
+    typeFilter: null,
+    urlFilter: null
+  }
+
   //#endregion
 
 }

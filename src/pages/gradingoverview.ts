@@ -370,16 +370,12 @@ export namespace PageGradingOverview {
 
       // For each student, see which submissions match its ID and also the filter category
       studentData.forEach((student, index) => {
-        const matchingSubmissions = studentSubmissions.filter(submission => {
-          if (submission.userID != student.id) return false;
-          if (filterCategory.mimeFilter && !filterCategory.mimeFilter.test(submission.mime)) return false;
-          if (filterCategory.typeFilter && !filterCategory.typeFilter.test(submission.type)) return false;
-          if (filterCategory.urlFilter && !filterCategory.urlFilter.test(submission.url)) return false;
-          return true;
-        })
+        
+        const matchingSubmissions = LibStudents.GetMatchingSubmissions(
+          student, studentSubmissions, filterCategory
+        );
 
-        // If there are multiple submissions matching; join their URLs with commas
-        colValues[index] = [matchingSubmissions.map(submission => submission.url).join(',')]
+        colValues[index] = [matchingSubmissions]
       });
 
       // Insert values into the column data range

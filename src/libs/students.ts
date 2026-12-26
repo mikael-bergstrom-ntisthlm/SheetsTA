@@ -1,3 +1,4 @@
+import { LibGClassroom } from "./classroom.js";
 import { LibRubrics } from "./rubrics.js";
 import { LibUtils } from "./utils.js";
 
@@ -58,6 +59,19 @@ export namespace LibStudents {
     else {
       student.gradingData.comment = studentDataValues[colNumber];
     }
+  }
+
+  export function GetMatchingSubmissions(student: StudentData, studentSubmissions: LibGClassroom.Submission[], filterCategory: LibGClassroom.SubmissionFilterProfile) {
+    const matchingSubmissions = studentSubmissions.filter(submission => {
+      if (submission.userID != student.id) return false;
+      if (filterCategory.mimeFilter && !filterCategory.mimeFilter.test(submission.mime)) return false;
+      if (filterCategory.typeFilter && !filterCategory.typeFilter.test(submission.type)) return false;
+      if (filterCategory.urlFilter && !filterCategory.urlFilter.test(submission.url)) return false;
+      return true;
+    })
+
+    // If there are multiple submissions matching; join their URLs with commas
+    return matchingSubmissions.map(submission => submission.url).join(',');
   }
 
   /* -----------------------------------------------------------------------------

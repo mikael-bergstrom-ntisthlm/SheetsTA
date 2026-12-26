@@ -45,7 +45,7 @@ export namespace PageResponse {
     const rubricsSheet = PageRubrics.GetDefaultRubricsSheet(spreadsheet);
 
     if (!responseTemplate || !rubricsSheet) {
-      SpreadsheetApp.getUi().alert("At least one sheet not found (response template, rubrics)");
+      Browser.msgBox("At least one sheet not found (response template, rubrics)");
       return;
     }
 

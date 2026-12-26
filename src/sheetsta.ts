@@ -14,6 +14,7 @@ import { PageGradingOverview } from "./pages/gradingoverview.js";
 import { PageRubrics } from "./pages/rubrics.js";
 import { PageResponse } from "./pages/response.js";
 import { PageStudentDetails } from "./pages/studentdetails.js";
+import { PageGitOverview } from "./pages/gitoverview.js";
 
 function Setup() {
   let ui = SpreadsheetApp.getUi();
@@ -60,6 +61,8 @@ function Setup() {
         .addItem("Add column of filtered student submissions (github links)", `${prefix}AddSubmissionColumnsGit`)
         .addItem("Add column of filtered student submissions (videos)", `${prefix}AddSubmissionColumnsVideo`)
         .addItem("Add column of filtered student submissions (images)", `${prefix}AddSubmissionColumnsImage`)
+        .addSeparator()
+        .addItem("Add/update github link overview page", `${prefix}UpdateGitOverview`)
     )
     .addSeparator()
     .addItem("Student grading: Clear", `${prefix}ClearStudentGradingSheet`)
@@ -236,6 +239,13 @@ function UpdateSubmissions() {
   PageSubmissions.Update(config, spreadsheet);
 }
 
+function UpdateGitOverview() {
+  const spreadsheet = SpreadsheetApp.getActive();
+  const config = PageMasterConfig.GetMasterConfig(spreadsheet)
+  if (!config || !spreadsheet) return;
+  PageGitOverview.Update(config, spreadsheet);
+}
+
 function UpdateAll() {
   const spreadsheet = SpreadsheetApp.getActive();
   const config = PageMasterConfig.GetMasterConfig(spreadsheet)
@@ -251,7 +261,7 @@ function UpdateAll() {
 //#region Grading sheets
 
 function SetupRubricsSheet() {
-  
+
 }
 
 //#endregion
@@ -360,14 +370,9 @@ function AddSubmissionColumns() {
     return;
   }
 
-  const profile: LibGClassroom.SubmissionFilterProfile = {
-    name: "all",
-    mimeFilter: null,
-    typeFilter: null,
-    urlFilter: null
-  }
-
-  PageGradingOverview.AddSubmissionCategoryColumns(gradingOverviewSheet, config, profile);
+  PageGradingOverview.AddSubmissionCategoryColumns(
+    gradingOverviewSheet, config, LibGClassroom.FilterProfileNothing
+  );
 }
 
 function AddSubmissionColumnsGit() {
@@ -379,14 +384,9 @@ function AddSubmissionColumnsGit() {
     return;
   }
 
-  const profile: LibGClassroom.SubmissionFilterProfile = {
-    name: "git",
-    mimeFilter: null,
-    typeFilter: null,
-    urlFilter: /github\.com/
-  }
-
-  PageGradingOverview.AddSubmissionCategoryColumns(gradingOverviewSheet, config, profile);
+  PageGradingOverview.AddSubmissionCategoryColumns(
+    gradingOverviewSheet, config, LibGClassroom.FilterProfileGithub
+  );
 }
 
 function AddSubmissionColumnsVideo() {
@@ -398,14 +398,9 @@ function AddSubmissionColumnsVideo() {
     return;
   }
 
-  const profile: LibGClassroom.SubmissionFilterProfile = {
-    name: "video",
-    mimeFilter: /video/,
-    typeFilter: null,
-    urlFilter: null
-  }
-
-  PageGradingOverview.AddSubmissionCategoryColumns(gradingOverviewSheet, config, profile);
+  PageGradingOverview.AddSubmissionCategoryColumns(
+    gradingOverviewSheet, config, LibGClassroom.FilterProfileVideo
+  );
 }
 
 function AddSubmissionColumnsImage() {
@@ -417,14 +412,9 @@ function AddSubmissionColumnsImage() {
     return;
   }
 
-  const profile: LibGClassroom.SubmissionFilterProfile = {
-    name: "image",
-    mimeFilter: /image/,
-    typeFilter: null,
-    urlFilter: null
-  }
-
-  PageGradingOverview.AddSubmissionCategoryColumns(gradingOverviewSheet, config, profile);
+  PageGradingOverview.AddSubmissionCategoryColumns(
+    gradingOverviewSheet, config, LibGClassroom.FilterProfileImage
+  );
 }
 
 //#endregion
