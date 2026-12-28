@@ -15,66 +15,87 @@ import { PageRubrics } from "./pages/rubrics.js";
 import { PageResponse } from "./pages/response.js";
 import { PageStudentDetails } from "./pages/studentdetails.js";
 import { PageGitOverview } from "./pages/gitoverview.js";
+import { LibMenu } from "./libs/menu.js";
+
 
 function Setup() {
   let ui = SpreadsheetApp.getUi();
   const prefix: string = "SheetsTA2.";
 
-  ui.createMenu("SheetsTA2")
-    .addSubMenu(
-      SpreadsheetApp.getUi().createMenu("Tools")
-        .addItem("Get list of active classrooms", `${prefix}GetClassrooms`)
-        .addSubMenu(
-          SpreadsheetApp.getUi().createMenu("Selected course ID")
-            .addItem("Get roster from Classroom", `${prefix}GetRoster`)
-            .addItem("Get list of assignments", `${prefix}GetAssignments`)
-            .addItem("Get student submissions", `${prefix}GetStudentSubmissions`)
-        )
-        .addSubMenu(
-          SpreadsheetApp.getUi().createMenu("Activity tracking")
-            .addItem("Get document activity (weeks)", `${prefix}GetDocActivityWeeks`)
-            .addItem("Get document activity (dates)", `${prefix}GetDocActivityDates`)
-            .addSeparator()
-            .addItem("Get github repo activity (weeks)", `${prefix}GetGithubRepoActivityWeeks`)
-            .addItem("Get github repo activity (dates)", `${prefix}GetGithubRepoActivityDates`)
-        )
-        .addItem("Sanitize Github URLs", "SheetsTA2.SanitizeGithubURLs")
-    )
-    .addSubMenu(
-      SpreadsheetApp.getUi().createMenu("Setup")
-        .addSubMenu(
-          SpreadsheetApp.getUi().createMenu("Extra")
-            .addItem("Update roster page", `${prefix}UpdateRoster`)
-            .addItem("Update submissions page", `${prefix}UpdateSubmissions`)
-        )
-        .addItem("Create master config", `${prefix}MasterConfigCreate`)
-        .addSeparator()
-        .addItem("Setup rubrics sheet from url", `${prefix}SetupRubricsSheet`)
-        .addItem("Setup grading overview sheet", `${prefix}SetupGradingOverviewSheet`)
-        .addItem("Setup student grading sheet", `${prefix}SetupStudentGradingSheet`)
-        .addItem("Setup response document template", `${prefix}SetupResponseTemplate`)
-        .addSeparator()
-        .addItem("Update roster in grading overview sheet", `${prefix}AddRosterToOverviewSheet`)
-        .addItem("Update active criteria in overview sheet", `${prefix}UpdateGradingOverviewActiveFromTemplate`)
-        .addSeparator()
-        .addItem("Add column of unfiltered student submissions", `${prefix}AddSubmissionColumns`)
-        .addItem("Add column of filtered student submissions (github links)", `${prefix}AddSubmissionColumnsGit`)
-        .addItem("Add column of filtered student submissions (videos)", `${prefix}AddSubmissionColumnsVideo`)
-        .addItem("Add column of filtered student submissions (images)", `${prefix}AddSubmissionColumnsImage`)
-        .addSeparator()
-        .addItem("Add/update github link overview page", `${prefix}UpdateGitOverview`)
-    )
-    .addSeparator()
-    .addItem("Student grading: Clear", `${prefix}ClearStudentGradingSheet`)
-    .addSeparator()
-    .addItem("Student grade: Transfer to grading overview & clear", `${prefix}TransferFromStudentGradingToOverview`)
-    .addItem("Student grade: Transfer from master grading sheet", `${prefix}TransferFromOverviewToStudentGrading`)
-    .addSeparator()
-    .addItem("Generate/Update response for student", `${prefix}GenerateResponseDocForStudent`)
-    .addItem("Read data back from selected student's response sheet", `${prefix}ReadStudentDataFromResponseDoc`)
-    .addToUi();
+  LibMenu.BuildMenu(prefix, menuSetup, null)?.addToUi();
+
   Logger.log("Inited");
 }
+
+//#region Menu definition
+
+let menuSetup: LibMenu.MenuStructureItem = {
+  title: "SheetsTA2",
+  items: [
+    {
+      title: "Tools",
+      items: [
+        ["Get list of active classrooms", GetClassrooms],
+        {
+          title: "Selected course ID", items: [
+            ["Get roster from Classroom", GetRoster],
+            ["Get list of assignments", GetAssignments],
+            ["Get student submissions", GetStudentSubmissions],
+          ],
+        },
+        {
+          title: "Activity tracking",
+          items: [
+            ["Get document activity (weeks)", GetDocActivityWeeks],
+            ["Get document activity (dates)", GetDocActivityDates],
+            "---",
+            ["Get github repo activity (weeks)", GetGithubRepoActivityWeeks],
+            ["Get github repo activity (dates)", GetGithubRepoActivityDates],
+          ]
+        },
+        ["Sanitize Github URLs", SanitizeGithubURLs]
+      ],
+    },
+    {
+      title: "Setup",
+      items: [
+        {
+          title: "Extra",
+          items: [
+            ["Update roster page", UpdateRoster],
+            ["Update submissions page", UpdateSubmissions],
+          ],
+        },
+        ["Create master config", MasterConfigCreate],
+        "---",
+        ["Setup rubrics sheet from url", SetupRubricsSheet],
+        ["Setup grading overview sheet", SetupGradingOverviewSheet],
+        ["Setup student grading sheet", SetupStudentGradingSheet],
+        ["Setup response document template", SetupResponseTemplate],
+        "---",
+        ["Update roster in grading overview sheet", AddRosterToOverviewSheet],
+        ["Update active criteria in overview sheet", UpdateGradingOverviewActiveFromTemplate],
+        "---",
+        ["Add column of unfiltered student submissions", AddSubmissionColumns],
+        ["Add column of filtered student submissions (github links)", AddSubmissionColumnsGit],
+        ["Add column of filtered student submissions (videos)", AddSubmissionColumnsVideo],
+        ["Add column of filtered student submissions (images)", AddSubmissionColumnsImage],
+        "---",
+        ["Add/update github link overview page", UpdateGitOverview],
+      ]
+    },
+    "---",
+    ["Student grading: Clear", ClearStudentGradingSheet],
+    "---",
+    ["Student grade: Transfer to grading overview & clear", TransferFromStudentGradingToOverview],
+    ["Student grade: Transfer from master grading sheet", TransferFromOverviewToStudentGrading],
+    "---",
+    ["Generate/Update response for student", GenerateResponseDocForStudent],
+    ["Read data back from selected student's response sheet", ReadStudentDataFromResponseDoc],
+  ]
+}
+
+//#endregion
 
 /* -----------------------------------------------------------------------------
   DIRECT MANIPULATION
@@ -244,13 +265,6 @@ function UpdateGitOverview() {
   const config = PageMasterConfig.GetMasterConfig(spreadsheet)
   if (!config || !spreadsheet) return;
   PageGitOverview.Update(config, spreadsheet);
-}
-
-function UpdateAll() {
-  const spreadsheet = SpreadsheetApp.getActive();
-  const config = PageMasterConfig.GetMasterConfig(spreadsheet)
-  if (!config || !spreadsheet) return;
-  PageMasterConfig.UpdateAllPages(config, spreadsheet);
 }
 
 //#endregion
